@@ -352,7 +352,13 @@ process.on('uncaughtException', (err) => {
 });
 
 process.on('unhandledRejection', (reason) => {
-    console.error('❌ Promesa rechazada:', reason?.message || reason);
+    if (reason instanceof Error) {
+        console.error('❌ Promesa rechazada:', reason.message);
+    } else if (typeof reason === 'string') {
+        console.error('❌ Promesa rechazada:', reason);
+    } else {
+        console.error('❌ Promesa rechazada: [objeto interno de Baileys - ignorado]');
+    }
 });
 
 iniciarBot();
