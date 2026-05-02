@@ -429,6 +429,36 @@ async function manejarMensaje(sock, msg, groupMetadata) {
         return;
     }
 
+    if (textoLower === '#grupos' || textoLower === '#listgroups' || textoLower === '#misgrupos') {
+        if (!isOwner(senderJid)) {
+            await sock.sendMessage(jid, { text: '⛔ Solo el owner puede usar este comando.' });
+            return;
+        }
+        let gruposData;
+        try {
+            gruposData = await sock.groupFetchAllParticipating();
+        } catch {
+            await sock.sendMessage(jid, { text: '❌ No se pudo obtener la lista de grupos.' });
+            return;
+        }
+        const lista = Object.values(gruposData);
+        if (!lista.length) {
+            await sock.sendMessage(jid, { text: 'ℹ️ El bot no está en ningún grupo todavía.' });
+            return;
+        }
+        lista.sort((a, b) => (b.participants?.length || 0) - (a.participants?.length || 0));
+        const SEP = '─'.repeat(30);
+        let texto = `╔══════════════════════════╗\n║   📋 GRUPOS DEL BOT (${lista.length})   ║\n╚══════════════════════════╝\n\n`;
+        lista.forEach((g, i) => {
+            const nombre = g.subject || '(sin nombre)';
+            const miembros = g.participants?.length || '?';
+            texto += `*${i + 1}.* ${nombre}\n👥 ${miembros} miembros\n${SEP}\n`;
+        });
+        texto += `\n_Usa *#broadcast <mensaje>* para enviarles un aviso a todos._`;
+        await sock.sendMessage(jid, { text: texto });
+        return;
+    }
+
     if (textoLower.startsWith('#broadcast ') || textoLower.startsWith('#bc ')) {
         if (!isOwner(senderJid)) {
             await sock.sendMessage(jid, { text: '⛔ Solo el owner puede usar este comando.' });
