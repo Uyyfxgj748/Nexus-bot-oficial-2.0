@@ -274,6 +274,33 @@ async function descargarDirectoConYtdlp(url, plataforma) {
     };
 }
 
+// ── Cobalt Tools API — descargador universal para TikTok/IG/FB/X ──────────
+async function cobaltDescargar(url) {
+    const res = await axios.post(
+        'https://api.cobalt.tools/',
+        { url, videoQuality: '720' },
+        {
+            headers: {
+                'Content-Type': 'application/json',
+                'Accept': 'application/json',
+                'User-Agent': UA
+            },
+            timeout: 30000
+        }
+    );
+    const { status, url: mediaUrl, picker } = res.data;
+    if (status === 'redirect' || status === 'stream') {
+        if (!mediaUrl) throw new Error('Cobalt no devolvió URL.');
+        return mediaUrl;
+    }
+    if (status === 'picker' && Array.isArray(picker) && picker.length) {
+        const video = picker.find(p => p.type === 'video') || picker[0];
+        if (video?.url) return video.url;
+    }
+    const errCode = res.data?.error?.code || res.data?.text || 'error desconocido';
+    throw new Error(`Cobalt: ${errCode}`);
+}
+
 async function tiktokFallbackTikwm(url) {
     const res = await axios.get(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`, {
         ...axiosOpts,
@@ -454,18 +481,30 @@ async function cmdTiktok(sock, jid, args) {
     }
     await sock.sendMessage(jid, { text: '⏳ Descargando video de TikTok...' });
     try {
-        let buffer, tamano, info;
+        let buffer, tamano, info = { titulo: 'Video de TikTok', duracion: 0, autor: null };
+
+        // 1. Cobalt Tools (funciona desde cloud)
         try {
-            const fallback = await tiktokFallbackTikwm(url);
-            buffer = fallback.buffer;
-            tamano = fallback.tamano;
-            info = fallback.info;
-        } catch (fallbackErr) {
-            logRequestError('tiktok tikwm fallback', fallbackErr);
-            info = await ytdlpInfo(url);
-            const dl = await ytdlpDescargarBuffer(url);
-            buffer = dl.buffer;
-            tamano = dl.tamano;
+            const mediaUrl = await cobaltDescargar(url);
+            buffer = await descargarBuffer(mediaUrl);
+            tamano = formatearBytes(buffer.length);
+        } catch (cobaltErr) {
+            logRequestError('tiktok cobalt', cobaltErr);
+
+            // 2. TikWM
+            try {
+                const tw = await tiktokFallbackTikwm(url);
+                buffer = tw.buffer;
+                tamano = tw.tamano;
+                info = tw.info;
+            } catch (twErr) {
+                logRequestError('tiktok tikwm', twErr);
+
+                // 3. yt-dlp como último recurso
+                const dl = await ytdlpDescargarBuffer(url);
+                buffer = dl.buffer;
+                tamano = dl.tamano;
+            }
         }
 
         const caption = construirCaption('TikTok',
@@ -520,55 +559,75 @@ async function cmdFacebook(sock, jid, args) {
     }
     await sock.sendMessage(jid, { text: '⏳ Descargando video de Facebook...' });
     try {
-        const info = await ytdlpInfo(url);
-        if (info.duracion > 1200) {
-            await sock.sendMessage(jid, { text: '❌ El video es muy largo. Máximo 20 minutos.' });
-            return;
+        let buffer, tamano, caption;
+
+        // 1. Cobalt Tools
+        try {
+            const mediaUrl = await cobaltDescargar(url);
+            buffer = await descargarBuffer(mediaUrl);
+            tamano = formatearBytes(buffer.length);
+            caption = construirCaption('Facebook', 'Video de Facebook', null, tamano);
+        } catch (cobaltErr) {
+            logRequestError('facebook cobalt', cobaltErr);
+
+            // 2. yt-dlp directo
+            const info = await ytdlpInfo(url);
+            if (info.duracion > 1200) {
+                await sock.sendMessage(jid, { text: '❌ El video es muy largo. Máximo 20 minutos.' });
+                return;
+            }
+            const dl = await ytdlpDescargarBuffer(url, { formato: 'best[ext=mp4]/best', merge: false });
+            buffer = dl.buffer;
+            tamano = dl.tamano;
+            caption = construirCaption('Facebook', info.titulo || 'Video de Facebook', formatearSegundos(info.duracion), info.tamano || tamano, { autor: info.autor });
         }
-        const { buffer, tamano } = await ytdlpDescargarBuffer(url);
-        const caption = construirCaption('Facebook', info.titulo, formatearSegundos(info.duracion), info.tamano || tamano, { autor: info.autor });
+
         await sock.sendMessage(jid, { video: buffer, caption });
     } catch (err) {
         logRequestError('cmdFacebook', err);
-        try {
-            const { buffer, tamano, info } = await descargarDirectoConYtdlp(url, 'Facebook');
-            const caption = construirCaption('Facebook', info.titulo || 'Video de Facebook', formatearSegundos(info.duracion), tamano, { autor: info.autor, vistas: info.vistas });
-            await sock.sendMessage(jid, { video: buffer, caption });
-        } catch (fallbackErr) {
-            logRequestError('cmdFacebook fallback', fallbackErr);
-            await sock.sendMessage(jid, { text: `❌ Error Facebook: ${extraerErrorYtdlp(err)}\n_Asegúrate de que el video sea público_` });
-        }
+        await sock.sendMessage(jid, { text: `❌ Error Facebook: ${extraerErrorYtdlp(err)}\n_Asegúrate de que el video sea público_` });
     }
 }
 
 // ════════════════════════════════════════════════════
 //  TWITTER/X - VIDEO
 // ════════════════════════════════════════════════════
-async function twitterObtenerVideoUrl(url) {
+async function twitterObtenerMedia(url) {
     const tweetId = url.match(/status\/(\d+)/)?.[1];
     if (!tweetId) throw new Error('URL inválida de Twitter/X.');
 
+    // vxtwitter — detecta video Y gif
     try {
         const res = await axios.get(`https://api.vxtwitter.com/Twitter/status/${tweetId}`, { ...axiosOpts, timeout: 15000 });
         const media = res.data?.media_extended;
         if (media?.length) {
+            // GIF de Twitter (almacenado como MP4)
+            const gif = media.find(m => m.type === 'gif');
+            if (gif?.url) return { url: gif.url, isGif: true };
+
             const video = media.find(m => m.type === 'video');
-            if (video?.url) return video.url;
+            if (video?.url) return { url: video.url, isGif: false };
+
+            // variants (mejor bitrate)
             const conVariants = media.find(m => m.variants?.length);
             if (conVariants) {
                 const best = conVariants.variants.sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
-                if (best?.url) return best.url;
+                if (best?.url) return { url: best.url, isGif: false };
             }
         }
-        if (res.data?.mediaURLs?.length) return res.data.mediaURLs[0];
+        if (res.data?.mediaURLs?.length) return { url: res.data.mediaURLs[0], isGif: false };
     } catch (err) { logRequestError('twitter vxtwitter', err); }
 
+    // fxtwitter — fallback
     try {
         const res = await axios.get(`https://api.fxtwitter.com/i/status/${tweetId}`, { ...axiosOpts, timeout: 15000 });
+        const allMedia = res.data?.tweet?.media?.all || [];
+        const gif = allMedia.find(m => m.type === 'gif' && m.url);
+        if (gif) return { url: gif.url, isGif: true };
         const v = res.data?.tweet?.media?.videos?.[0];
-        if (v?.url) return v.url;
-        const allVideos = res.data?.tweet?.media?.all?.filter(m => m.type === 'video' && m.url) || [];
-        if (allVideos.length) return allVideos[0].url;
+        if (v?.url) return { url: v.url, isGif: false };
+        const anyVideo = allMedia.find(m => m.type === 'video' && m.url);
+        if (anyVideo) return { url: anyVideo.url, isGif: false };
     } catch (err) { logRequestError('twitter fxtwitter', err); }
 
     return null;
@@ -580,20 +639,39 @@ async function cmdTwitter(sock, jid, args) {
         await sock.sendMessage(jid, { text: '❌ Ingresa un link válido de Twitter/X.\n📌 Uso: *#x <link>*' });
         return;
     }
-    await sock.sendMessage(jid, { text: '⏳ Descargando video de Twitter/X...' });
+    await sock.sendMessage(jid, { text: '⏳ Descargando de Twitter/X...' });
     try {
-        let buffer, tamano;
-        const videoUrl = await twitterObtenerVideoUrl(url);
-        if (videoUrl) {
-            buffer = await descargarBuffer(videoUrl, { Referer: 'https://twitter.com/' });
+        let buffer, tamano, isGif = false;
+
+        // 1. APIs de Twitter (vxtwitter / fxtwitter)
+        const mediaInfo = await twitterObtenerMedia(url);
+        if (mediaInfo?.url) {
+            buffer = await descargarBuffer(mediaInfo.url, { Referer: 'https://twitter.com/' });
             tamano = formatearBytes(buffer.length);
+            isGif = mediaInfo.isGif;
         } else {
-            const dl = await ytdlpDescargarBuffer(url);
-            buffer = dl.buffer;
-            tamano = dl.tamano;
+            // 2. Cobalt Tools
+            try {
+                const mediaUrl = await cobaltDescargar(url);
+                buffer = await descargarBuffer(mediaUrl);
+                tamano = formatearBytes(buffer.length);
+            } catch (cobaltErr) {
+                logRequestError('twitter cobalt', cobaltErr);
+                // 3. yt-dlp
+                const dl = await ytdlpDescargarBuffer(url);
+                buffer = dl.buffer;
+                tamano = dl.tamano;
+            }
         }
-        const caption = construirCaption('Twitter/X', 'Video de Twitter/X', null, tamano);
-        await sock.sendMessage(jid, { video: buffer, caption });
+
+        const caption = construirCaption('Twitter/X', isGif ? 'GIF de Twitter/X' : 'Video de Twitter/X', null, tamano);
+
+        if (isGif) {
+            // Los GIFs de Twitter son MP4 — enviar con gifPlayback para que se vea bien
+            await sock.sendMessage(jid, { video: buffer, caption, gifPlayback: true });
+        } else {
+            await sock.sendMessage(jid, { video: buffer, caption });
+        }
     } catch (err) {
         logRequestError('cmdTwitter', err);
         await sock.sendMessage(jid, { text: `❌ Error Twitter/X: ${extraerErrorYtdlp(err)}` });
@@ -662,22 +740,40 @@ async function cmdInstagram(sock, jid, args) {
     await sock.sendMessage(jid, { text: '⏳ Descargando de Instagram...' });
     try {
         let mediaUrl = null;
+        let esVideo = true;
+
+        // 1. Cobalt Tools (más fiable desde cloud)
         try {
-            const direct = await ytdlpDirectMedia(url);
-            mediaUrl = direct.url;
-        } catch (ytdlpErr) {
-            logRequestError('instagram ytdlp direct', ytdlpErr);
+            mediaUrl = await cobaltDescargar(url);
+        } catch (cobaltErr) {
+            logRequestError('instagram cobalt', cobaltErr);
         }
+
+        // 2. yt-dlp directo
+        if (!mediaUrl) {
+            try {
+                const direct = await ytdlpDirectMedia(url);
+                mediaUrl = direct.url;
+            } catch (ytdlpErr) {
+                logRequestError('instagram ytdlp direct', ytdlpErr);
+            }
+        }
+
+        // 3. APIs alternativas
         if (!mediaUrl) mediaUrl = await instagramObtenerUrl(url);
+
         if (!mediaUrl) {
             await sock.sendMessage(jid, { text: '❌ No pude acceder a este post de Instagram.\n\n_Instagram requiere que el contenido sea público y no requiera inicio de sesión._' });
             return;
         }
+
         const buffer = await descargarBuffer(mediaUrl);
         const tamano = formatearBytes(buffer.length);
-        const esVideo = mediaUrl.includes('.mp4') || buffer.length > 500 * 1024;
+        // Detectar por extensión o tamaño
+        esVideo = /\.mp4(\?|$)/i.test(mediaUrl) || buffer.length > 500 * 1024;
+
         if (esVideo) {
-            await sock.sendMessage(jid, { video: buffer, caption: construirCaption('Instagram', 'Reel de Instagram', null, tamano) });
+            await sock.sendMessage(jid, { video: buffer, caption: construirCaption('Instagram', 'Reel / Video de Instagram', null, tamano) });
         } else {
             await sock.sendMessage(jid, { image: buffer, caption: construirCaption('Instagram', 'Imagen de Instagram', null, tamano) });
         }
