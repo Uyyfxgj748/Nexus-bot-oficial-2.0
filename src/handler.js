@@ -106,7 +106,7 @@ const {
     cmdLimpiarUsuarios, cmdSetGpName, cmdSetGpDesc
 } = require('./admin');
 
-const { getUsuario, getGrupo, guardarGrupo, agregarExp, guardarUsuario } = require('./database');
+const { getUsuario, getGrupo, guardarGrupo, agregarExp, guardarUsuario, cargarGrupos } = require('./database');
 const { cmdIA, cmdLimpiarMemoria } = require('./ai');
 const { cmdShip, cmdMeme, cmdFrase } = require('./fun');
 
@@ -425,6 +425,42 @@ async function manejarMensaje(sock, msg, groupMetadata) {
         guardarEstado();
         await sock.sendMessage(jid, {
             text: `✅ *Mensaje de mantenimiento actualizado:*\n\n_"${mensajeMantenimiento}"_`
+        });
+        return;
+    }
+
+    if (textoLower.startsWith('#broadcast ') || textoLower.startsWith('#bc ')) {
+        if (!isOwner(senderJid)) {
+            await sock.sendMessage(jid, { text: '⛔ Solo el owner puede usar este comando.' });
+            return;
+        }
+        const mensajeBC = texto.slice(texto.indexOf(' ') + 1).trim();
+        if (!mensajeBC) {
+            await sock.sendMessage(jid, { text: '❌ Uso: *#broadcast <mensaje>*\nEjemplo: _#broadcast Estaremos en mantenimiento a las 8pm_ 📢' });
+            return;
+        }
+        const grupos = cargarGrupos();
+        const jids = Object.keys(grupos).filter(g => g.endsWith('@g.us'));
+        if (!jids.length) {
+            await sock.sendMessage(jid, { text: 'ℹ️ El bot no está en ningún grupo todavía.' });
+            return;
+        }
+        await sock.sendMessage(jid, { text: `📢 Enviando broadcast a *${jids.length}* grupo(s)...` });
+        let enviados = 0;
+        let fallidos = 0;
+        for (const gjid of jids) {
+            try {
+                await sock.sendMessage(gjid, {
+                    text: `📢 *AVISO DEL BOT*\n\n${mensajeBC}`
+                });
+                enviados++;
+                await new Promise(r => setTimeout(r, 800));
+            } catch {
+                fallidos++;
+            }
+        }
+        await sock.sendMessage(jid, {
+            text: `✅ *Broadcast completado.*\n\n📤 Enviados: *${enviados}*\n❌ Fallidos: *${fallidos}*`
         });
         return;
     }

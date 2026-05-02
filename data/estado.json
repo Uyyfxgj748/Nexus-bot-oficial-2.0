@@ -1,3 +1,5 @@
 {
-  "activo": true
+  "activo": true,
+  "mantenimiento": true,
+  "msgMantenimiento": "⚙️El bot está en mantenimiento y actualización.\nPor el momento, los comandos no están disponibles.\n\n⏳ Volveremos pronto con mejoras y nuevas funciones.\n\n💡 Gracias por tu paciencia.\n\n✦ Equipo Nexus ✦"
 }

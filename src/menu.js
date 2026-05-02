@@ -580,6 +580,8 @@ Control absoluto del bot, sólo para owners.
   | Activar/desactivar modo mantenimiento (bloquea el bot para no-owners)
 \`#setmaint\` _[mensaje]_
   | Personalizar el mensaje que ven los usuarios durante el mantenimiento
+\`#broadcast\` / \`#bc\` _[mensaje]_
+  | Enviar un aviso a todos los grupos donde está el bot
 \`#setprefix\` _[carácter]_
   | Cambiar prefijo (metadata)
 \`#setchannel\` _[link]_
