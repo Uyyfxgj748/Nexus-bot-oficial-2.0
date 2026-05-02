@@ -206,21 +206,224 @@ function scrambleWord(palabra) {
 //  BANCO DE PERSONAJES — #QUIEN
 // ══════════════════════════════════════════
 const PERSONAJES_QUIEN = [
-    { nombre: 'naruto', pistas: ['Es un ninja de pelo rubio con marcas en las mejillas.', 'Su sueño es convertirse en Hokage de su aldea.', 'Su jutsu más famoso es el Rasengan y su técnica del Kage Bunshin.'] },
-    { nombre: 'goku', pistas: ['Es un guerrero de una raza extraterrestre de guerreros de élite.', 'Tiene el pelo negro pero puede volverse rubio cuando se transforma.', 'Su técnica más famosa es el Kamehameha y ama comer.'] },
-    { nombre: 'luffy', pistas: ['Es un chico de sombrero de paja que quiere ser el Rey de los Piratas.', 'Comió una fruta del diablo que convirtió su cuerpo en hule.', 'Su tripulación se llama los Sombreros de Paja.'] },
-    { nombre: 'link', pistas: ['Es un héroe vestido de verde que porta un escudo y una espada legendaria.', 'Siempre salva a la misma princesa en su mundo de fantasía.', 'Aparece en "The Legend of Zelda" y lleva la Espada Maestra.'] },
-    { nombre: 'light yagami', pistas: ['Es un estudiante brillante que encuentra un cuaderno sobrenatural.', 'Con ese cuaderno puede matar a quien sea con solo escribir su nombre.', 'Se autodenomina Kira y su archirrival es un detective llamado L.'] },
-    { nombre: 'saitama', pistas: ['Es un héroe que hace ejercicio de hobby.', 'Puede derrotar a cualquier enemigo de un solo golpe.', 'Está calvo y usa una capa amarilla. Es protagonista de "One Punch Man".'] },
-    { nombre: 'mario', pistas: ['Es un fontanero italiano con bigote y overol azul.', 'Su misión más famosa es rescatar a la Princesa Peach.', 'Salta sobre hongos y su enemigo principal es Bowser.'] },
-    { nombre: 'batman', pistas: ['Es un millonario que de noche protege su ciudad disfrazado.', 'No tiene superpoderes pero es experto en artes marciales y tecnología.', 'Su ciudad se llama Gotham y su alter ego es Bruce Wayne.'] },
-    { nombre: 'hermione granger', pistas: ['Es una joven bruja conocida por ser muy inteligente y estudiosa.', 'Su mejor amigo es el niño mago más famoso del mundo.', 'Aparece en la saga de Harry Potter y lleva una varita mágica.'] },
-    { nombre: 'eren yeager', pistas: ['Es un joven que vive dentro de murallas que protegen a la humanidad.', 'Puede transformarse en un gigante de 15 metros.', 'Es el protagonista de "Attack on Titan" y busca llegar al mar.'] },
-    { nombre: 'kratos', pistas: ['Es un guerrero implacable de cabeza rapada cubierto de cenizas blancas.', 'Antes era el Dios de la Guerra en la mitología griega.', 'En su aventura más reciente viaja con su hijo Atreus por la mitología nórdica.'] },
-    { nombre: 'pikachu', pistas: ['Es una criatura pequeña, amarilla con orejas negras y mejillas rojas.', 'Puede lanzar descargas eléctricas poderosas.', 'Es la mascota oficial de Pokémon y el compañero más famoso de Ash.'] },
-    { nombre: 'gojo satoru', pistas: ['Es un maestro de jujutsu con cabello blanco y ojos celestes que esconde con una venda.', 'Su técnica es considerada la más poderosa en su universo.', 'Aparece en "Jujutsu Kaisen" y suele decir que es el más fuerte.'] },
-    { nombre: 'levi ackerman', pistas: ['Es el soldado más fuerte de la humanidad dentro de sus murallas.', 'Es famoso por su técnica de espadas y su expresión seria.', 'Pertenece al Cuerpo de Exploración en "Attack on Titan".'] },
-    { nombre: 'cloud strife', pistas: ['Es un mercenario de cabello rubio puntiagudo con una espada enorme.', 'Fue miembro de una organización de élite llamada SOLDIER.', 'Es el protagonista de Final Fantasy VII.'] },
+    // ── Anime ─────────────────────────────────────────────────────────────
+    { nombre: 'naruto', pistas: [
+        'Es un ninja con marcas en las mejillas y pelo rubio alborotado.',
+        'Su sueño es convertirse en el líder máximo de su aldea ninja.',
+        'Su jutsu más famoso es el Rasengan y puede crear cientos de clones.',
+    ]},
+    { nombre: 'goku', pistas: [
+        'Es un guerrero de una raza extraterrestre conocida por su poder de combate.',
+        'Tiene el cabello negro pero se vuelve rubio y de pie cuando se transforma.',
+        'Su técnica más icónica es el Kamehameha y ama comer sin parar.',
+    ]},
+    { nombre: 'luffy', pistas: [
+        'Siempre lleva un sombrero de paja y quiere ser el Rey de los Piratas.',
+        'Comió una fruta del diablo que convirtió su cuerpo completamente en hule.',
+        'Lidera una tripulación llamada los Sombreros de Paja en "One Piece".',
+    ]},
+    { nombre: 'light yagami', pistas: [
+        'Es un estudiante modelo que un día encuentra un cuaderno caído del cielo.',
+        'Ese cuaderno le da el poder de matar a cualquier persona escribiendo su nombre.',
+        'Se autodenomina Kira y su mayor enemigo es el detective conocido solo como L.',
+    ]},
+    { nombre: 'saitama', pistas: [
+        'Entrenó tan duro que perdió todo su cabello pero ganó un poder absurdo.',
+        'Es capaz de derrotar a cualquier enemigo con un único golpe.',
+        'Es el protagonista calvo de "One Punch Man" y es un héroe por hobby.',
+    ]},
+    { nombre: 'levi ackerman', pistas: [
+        'Es de baja estatura pero considerado el soldado más fuerte de la humanidad.',
+        'Maneja espadas con una velocidad y precisión inigualables.',
+        'Pertenece al Cuerpo de Exploración en "Attack on Titan".',
+    ]},
+    { nombre: 'eren yeager', pistas: [
+        'Creció dentro de murallas gigantes que protegen a la humanidad de seres enormes.',
+        'Descubrió que puede transformarse en uno de esos seres enormes.',
+        'Es el protagonista de "Attack on Titan" y su mayor deseo es la libertad.',
+    ]},
+    { nombre: 'gojo satoru', pistas: [
+        'Tiene el cabello blanco y ojos celestes que suele cubrir con una venda negra.',
+        'Usa una técnica llamada Infinito que lo hace prácticamente intocable.',
+        'Es el maestro jujutsu más poderoso en "Jujutsu Kaisen".',
+    ]},
+    { nombre: 'tanjiro kamado', pistas: [
+        'Tiene una cicatriz en la frente y lleva una caja de madera en la espalda.',
+        'Se convirtió en cazador de demonios para salvar a su hermana convertida en uno.',
+        'Es el protagonista de "Demon Slayer" y usa la respiración del agua.',
+    ]},
+    { nombre: 'zenitsu agatsuma', pistas: [
+        'Es un cazador de demonios muy cobarde que llora y grita constantemente.',
+        'Su poder real aparece solo cuando se queda dormido en batalla.',
+        'Usa la respiración del trueno y aparece en "Demon Slayer".',
+    ]},
+    { nombre: 'itachi uchiha', pistas: [
+        'Es un prodigio ninja que masacró a casi todo su clan en una noche.',
+        'Sus ojos rojos con tres puntos le permiten usar ilusiones y técnicas avanzadas.',
+        'Es el hermano mayor de Sasuke en el universo de "Naruto".',
+    ]},
+    { nombre: 'vegeta', pistas: [
+        'Es el príncipe orgulloso de una raza de guerreros élite casi extintos.',
+        'Tiene una famosa rivalidad con el protagonista de su serie y odia perder.',
+        'Aparece en "Dragon Ball Z" y su frase más famosa habla del nivel de poder.',
+    ]},
+    { nombre: 'edward elric', pistas: [
+        'Es un alquimista muy joven con un brazo y una pierna de metal.',
+        'Junto a su hermano busca la Piedra Filosofal para recuperar sus cuerpos.',
+        'Es el Alquimista de Acero y protagonista de "Fullmetal Alchemist".',
+    ]},
+    { nombre: 'killua zoldyck', pistas: [
+        'Proviene de una familia de asesinos de élite y tiene el cabello blanco.',
+        'Su habilidad especial le permite controlar la electricidad con su cuerpo.',
+        'Es el mejor amigo de Gon en "Hunter x Hunter".',
+    ]},
+    { nombre: 'deku', pistas: [
+        'Nació sin poderes en un mundo donde casi todos los tienen.',
+        'Recibió una habilidad legendaria de parte del héroe más grande del mundo.',
+        'Su nombre real es Izuku Midoriya y es el protagonista de "My Hero Academia".',
+    ]},
+    { nombre: 'bakugo', pistas: [
+        'Tiene el carácter más explosivo literalmente y figurativamente de su clase.',
+        'Sus manos producen sudor que puede inflamarse y generar explosiones.',
+        'Es el rival constante del protagonista en "My Hero Academia".',
+    ]},
+    { nombre: 'rimuru tempest', pistas: [
+        'Fue reencarnado en otro mundo como una criatura sin forma fija de color azul.',
+        'Tiene la habilidad de absorber y copiar los poderes de lo que devora.',
+        'Es el protagonista de "Tensura: That Time I Got Reincarnated as a Slime".',
+    ]},
+    { nombre: 'spike spiegel', pistas: [
+        'Es un cazarrecompensas que viaja por el espacio en una nave llamada Bebop.',
+        'Tiene un pasado oscuro ligado a la mafia y practica el jeet kune do.',
+        'Es el protagonista de "Cowboy Bebop" y su lema es "ver ya luego".',
+    ]},
+    { nombre: 'roronoa zoro', pistas: [
+        'Quiere convertirse en el mejor espadachín del mundo y a veces se pierde.',
+        'Combate usando tres espadas a la vez, una en cada mano y otra con la boca.',
+        'Es el primer tripulante reclutado por el protagonista de "One Piece".',
+    ]},
+    { nombre: 'mikasa ackerman', pistas: [
+        'Siempre lleva una bufanda roja y es la guerrera más hábil de su generación.',
+        'Es adoptada por la familia del protagonista tras perder a sus padres.',
+        'Aparece en "Attack on Titan" y tiene una lealtad inquebrantable.',
+    ]},
+    { nombre: 'l lawliet', pistas: [
+        'Siempre está sentado en una postura extraña con las rodillas al pecho.',
+        'Es el detective más brillante del mundo y nunca revela su identidad real.',
+        'Su archirrival usa un cuaderno de la muerte en "Death Note".',
+    ]},
+    { nombre: 'ichigo kurosaki', pistas: [
+        'Es un adolescente de pelo naranja que de repente adquiere poderes de un guerrero espiritual.',
+        'Puede ver espíritus y protege su ciudad de criaturas llamadas Hollows.',
+        'Es el protagonista de "Bleach" y su arma se llama Zangetsu.',
+    ]},
+    // ── Videojuegos ───────────────────────────────────────────────────────
+    { nombre: 'link', pistas: [
+        'Es un héroe vestido de verde que porta un escudo y una espada legendaria.',
+        'Viaja por un reino de fantasía lleno de mazmorras para derrotar al mal.',
+        'Aparece en "The Legend of Zelda" y lleva la Espada Maestra.',
+    ]},
+    { nombre: 'mario', pistas: [
+        'Es un fontanero italiano con bigote rojo y un sombrero rojo con una M.',
+        'Su misión más famosa es rescatar a una princesa de un rey tortuga.',
+        'Salta sobre hongos y corre por los Reinos de "Super Mario".',
+    ]},
+    { nombre: 'kratos', pistas: [
+        'Es un guerrero de cabeza rapada cubierto por cenizas blancas y tatuajes rojos.',
+        'Antes era el Dios de la Guerra de la mitología griega.',
+        'En sus aventuras más recientes viaja con su hijo Atreus por tierras nórdicas.',
+    ]},
+    { nombre: 'cloud strife', pistas: [
+        'Es un mercenario de cabello rubio puntiagudo con una espada más grande que él.',
+        'Fue soldado de élite de una corporación malvada que controla la energía del planeta.',
+        'Es el protagonista de "Final Fantasy VII" y pertenece a AVALANCHE.',
+    ]},
+    { nombre: 'geralt de rivia', pistas: [
+        'Tiene el cabello blanco largo y los ojos amarillos de gato.',
+        'Es un cazador de monstruos profesional que cobra por sus servicios.',
+        'Es el protagonista de "The Witcher" y su frase habitual es "hmm".',
+    ]},
+    { nombre: 'master chief', pistas: [
+        'Siempre aparece cubierto de una armadura verde y dorada sin quitársela nunca.',
+        'Es un supersoldado genéticamente modificado del siglo 26.',
+        'Es el protagonista de la saga "Halo" y su número es 117.',
+    ]},
+    { nombre: 'ezio auditore', pistas: [
+        'Es un noble italiano que se convierte en asesino para vengar a su familia.',
+        'Vive en el Renacimiento italiano y escala edificios históricos con facilidad.',
+        'Es el protagonista más conocido de "Assassin\'s Creed".',
+    ]},
+    { nombre: 'solid snake', pistas: [
+        'Es un soldado de operaciones especiales experto en infiltración sigilosa.',
+        'Su nombre en clave hace referencia a un reptil sin patas.',
+        'Es el protagonista de la saga "Metal Gear Solid".',
+    ]},
+    { nombre: 'lara croft', pistas: [
+        'Es una arqueóloga y exploradora inglesa de familia noble.',
+        'Viaja al rededor del mundo buscando artefactos antiguos en lugares peligrosos.',
+        'Es la protagonista de "Tomb Raider".',
+    ]},
+    { nombre: 'pikachu', pistas: [
+        'Es una criatura pequeña y amarilla con orejas negras y mejillas rojas.',
+        'Almacena electricidad en sus mejillas y puede lanzar rayos poderosos.',
+        'Es la mascota oficial de Pokémon y el compañero favorito de Ash.',
+    ]},
+    { nombre: 'sonic', pistas: [
+        'Es un erizo azul conocido por ser el más rápido del mundo.',
+        'Su mayor enemigo es un científico malvado con bigote que usa robots.',
+        'Aparece en la saga de "Sonic the Hedgehog" de Sega.',
+    ]},
+    // ── Cine y series ─────────────────────────────────────────────────────
+    { nombre: 'batman', pistas: [
+        'Es un millonario que de noche se disfraza para combatir el crimen.',
+        'No tiene superpoderes pero es experto en artes marciales, tecnología y detective.',
+        'Su alter ego es Bruce Wayne y protege la ciudad de Gotham.',
+    ]},
+    { nombre: 'hermione granger', pistas: [
+        'Es una joven bruja de cabello rizado y cabeza muy bien puesta.',
+        'Estudia en el colegio de magia más famoso de la ficción.',
+        'Aparece en la saga de "Harry Potter" como la mejor amiga del protagonista.',
+    ]},
+    { nombre: 'iron man', pistas: [
+        'Es un genio millonario que construyó una armadura dentro de una cueva.',
+        'Su corazón funciona gracias a un reactor de tecnología avanzada.',
+        'Su verdadero nombre es Tony Stark y es uno de los Avengers más famosos.',
+    ]},
+    { nombre: 'spiderman', pistas: [
+        'Fue picado por una araña radiactiva de adolescente y adquirió sus poderes.',
+        'Puede lanzar telarañas y tiene un sentido especial que le avisa del peligro.',
+        'Su alter ego es un fotógrafo de Nueva York llamado Peter Parker.',
+    ]},
+    { nombre: 'darth vader', pistas: [
+        'Respira de forma muy particular con un aparato en el pecho.',
+        'Es el líder militar del Imperio Galáctico vestido completamente de negro.',
+        'Aparece en "Star Wars" y tiene una revelación familiar muy famosa.',
+    ]},
+    { nombre: 'joker', pistas: [
+        'Tiene la cara pintada de blanco con la boca extendida en una sonrisa roja.',
+        'Es el villano más icónico de un superhéroe de Gotham.',
+        'Su identidad real es desconocida y es el archienemigo de Batman.',
+    ]},
+    { nombre: 'jack sparrow', pistas: [
+        'Es un capitán pirata excéntrico que camina de forma peculiar.',
+        'Siempre está buscando su barco llamado La Perla Negra.',
+        'Aparece en "Piratas del Caribe" interpretado por Johnny Depp.',
+    ]},
+    { nombre: 'sherlock holmes', pistas: [
+        'Es un detective inglés con una capacidad de observación sobrehumana.',
+        'Vive en Baker Street 221B y su mejor amigo es el Dr. Watson.',
+        'Su método consiste en deducir todo a partir de pequeños detalles.',
+    ]},
+    { nombre: 'walter white', pistas: [
+        'Es un profesor de química que se convierte en productor de drogas.',
+        'Lo hace para pagar su tratamiento contra una enfermedad terminal.',
+        'Es el protagonista de "Breaking Bad" y su alter ego se llama Heisenberg.',
+    ]},
+    { nombre: 'jon snow', pistas: [
+        'Es un joven que se une a los guardianes del límite norte del reino.',
+        'Tiene una relación especial con un lobo gigante y un dragón.',
+        'Aparece en "Game of Thrones" y su verdadero origen es un misterio durante mucho tiempo.',
+    ]},
 ];
 
 // ══════════════════════════════════════════
