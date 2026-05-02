@@ -101,9 +101,10 @@ async function cmdFotoPerfil(sock, jid, senderJid, mencionados) {
     }
 }
 
-// ── #tag / #tagall / #hidetag ─────────────────────────────────────────────
-// Soporta mayús/minús: #tag mayus mensaje | #tag minus mensaje
-// Las menciones son invisibles (no aparece el @número en pantalla) pero notifican.
+// ── #tag / #tagall / #hidetag / #tagsay ──────────────────────────────────
+// El texto va siempre en MAYÚSCULAS.
+// Las menciones son completamente invisibles: WhatsApp notifica a todos los
+// JIDs del campo `mentions` aunque el texto NO contenga ningún @número.
 async function cmdTagAll(sock, jid, groupMetadata, args) {
     if (!groupMetadata) {
         await sock.sendMessage(jid, { text: '❌ Este comando solo funciona en grupos.' });
@@ -111,25 +112,10 @@ async function cmdTagAll(sock, jid, groupMetadata, args) {
     }
     const participantes = groupMetadata.participants.map(p => p.id);
 
-    let mensaje = args.join(' ');
-    const primero = (args[0] || '').toLowerCase();
-    if (['mayus', 'mayusculas', 'mayúsculas', 'upper', 'uppercase'].includes(primero)) {
-        mensaje = args.slice(1).join(' ').toUpperCase();
-    } else if (['minus', 'minusculas', 'minúsculas', 'lower', 'lowercase'].includes(primero)) {
-        mensaje = args.slice(1).join(' ').toLowerCase();
-    }
-    if (!mensaje.trim()) mensaje = '📢 ¡Atención a todos!';
-
-    // Truco: poner los @números en el campo de menciones SIN incluirlos en el texto
-    // visible. WhatsApp/Baileys notifica a los JIDs en `mentions` aunque el texto
-    // no contenga @número. Para asegurar disparo de notificación en todos los
-    // clientes, anexamos los @números rodeados de caracteres invisibles
-    // (separador U+2063) que no se renderizan pero sí se contabilizan.
-    const cadena = participantes.map(p => `@${p.split('@')[0]}`).join('\u2063');
-    const finalText = `${mensaje}\u2063${cadena}\u2063`;
+    const mensaje = args.join(' ').toUpperCase().trim() || '📢 ¡ATENCIÓN A TODOS!';
 
     await sock.sendMessage(jid, {
-        text: finalText,
+        text: mensaje,
         mentions: participantes
     });
 }
