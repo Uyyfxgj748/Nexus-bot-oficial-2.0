@@ -183,7 +183,7 @@
     "mensajeDespedida": "Hasta luego @usuario 👋",
     "soloAdmin": false,
     "limiteAdvertencias": 3,
-    "botActivo": false
+    "botActivo": true
   },
   "120363371190110094@g.us": {
     "bienvenida": false,

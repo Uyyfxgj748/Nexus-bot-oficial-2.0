@@ -6,7 +6,7 @@ const { execFile } = require('child_process');
 const { promisify } = require('util');
 
 const execFileAsync = promisify(execFile);
-const YTDLP = 'yt-dlp';
+const YTDLP = path.join(__dirname, '..', 'yt-dlp');
 
 const UA = 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/120 Safari/537.36';
 const HUMAN_HEADERS = {
@@ -38,6 +38,14 @@ async function ytdlpEjecutar(args, timeout = 60000) {
 
 function ytdlpHeadersArgs(referer = 'https://www.google.com/') {
     return [
+        '--add-header', `User-Agent:${UA}`,
+        '--add-header', 'Accept-Language:en-US,en;q=0.9'
+    ];
+}
+
+function ytYoutubeArgs() {
+    return [
+        '--extractor-args', 'youtube:player_client=android',
         '--add-header', `User-Agent:${UA}`,
         '--add-header', 'Accept-Language:en-US,en;q=0.9'
     ];
@@ -110,12 +118,13 @@ function construirCaption(plataforma, titulo, duracion, tamano, extras = {}) {
 
 // ── Obtener info completa del video ───────────────────────────────────────
 async function ytdlpInfo(url) {
+    const isYT = esUrlYoutube(url);
     try {
         const { stdout } = await ytdlpEjecutar([
             url,
             '--print', '%(title)s\t%(duration)s\t%(filesize_approx)s\t%(uploader)s\t%(view_count)s\t%(thumbnail)s',
             '--no-playlist', '--no-warnings', '--quiet',
-            ...ytdlpHeadersArgs()
+            ...(isYT ? ytYoutubeArgs() : ytdlpHeadersArgs())
         ], 30000);
         const [titulo, durStr, sizeStr, autor, viewsStr, thumbnail] = stdout.trim().split('\t');
         return {
@@ -166,6 +175,7 @@ async function ytdlpDescargarBuffer(url, { formato = null, merge = false } = {})
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const tmpBase = path.join(os.tmpdir(), `ytdlp_${id}`);
     const outputTemplate = `${tmpBase}.%(ext)s`;
+    const isYT = esUrlYoutube(url);
 
     const args = [
         url,
@@ -173,7 +183,7 @@ async function ytdlpDescargarBuffer(url, { formato = null, merge = false } = {})
         '--no-playlist',
         '--no-part',
         '--no-check-certificates',
-        ...ytdlpHeadersArgs()
+        ...(isYT ? ytYoutubeArgs() : ytdlpHeadersArgs())
     ];
 
     if (formato) {
@@ -213,6 +223,7 @@ async function ytdlpDescargarBuffer(url, { formato = null, merge = false } = {})
 }
 
 async function ytdlpDirectMedia(url, formato = 'best[ext=mp4][height<=720]/best[height<=720]/best') {
+    const isYT = esUrlYoutube(url);
     const { stdout } = await ytdlpEjecutar([
         url,
         '-J',
@@ -220,7 +231,7 @@ async function ytdlpDirectMedia(url, formato = 'best[ext=mp4][height<=720]/best[
         '--no-playlist',
         '--no-warnings',
         '--quiet',
-        ...ytdlpHeadersArgs()
+        ...(isYT ? ytYoutubeArgs() : ytdlpHeadersArgs())
     ], 60000);
     const info = JSON.parse(stdout);
     const formatos = Array.isArray(info.formats) ? info.formats : [];
@@ -274,7 +285,8 @@ async function ytdlpBuscarUrl(query) {
     const { stdout } = await ytdlpEjecutar([
         `ytsearch1:${query}`,
         '--print', '%(webpage_url)s\t%(title)s\t%(duration)s',
-        '--no-playlist', '--quiet', '--no-warnings'
+        '--no-playlist', '--quiet', '--no-warnings',
+        ...ytYoutubeArgs()
     ], 30000);
     const linea = stdout.trim().split('\n')[0];
     if (!linea) throw new Error('No se encontraron resultados.');
@@ -342,7 +354,7 @@ async function cmdYoutubeAudio(sock, jid, args) {
         await ytdlpEjecutar([
             urlFinal, '-x', '--audio-format', 'mp3', '--audio-quality', '5',
             '-o', `${tmpBase}.%(ext)s`, '--no-playlist', '--quiet', '--no-warnings',
-            ...ytdlpHeadersArgs()
+            ...ytYoutubeArgs()
         ], 120000);
         const buffer = await fs.readFile(tmpMp3);
         await sock.sendMessage(jid, {
@@ -368,7 +380,8 @@ async function cmdYoutubeSearch(sock, jid, args) {
     try {
         const { stdout } = await ytdlpEjecutar([
             `ytsearch5:${query}`, '--print', '%(webpage_url)s\t%(title)s\t%(duration_string)s',
-            '--no-playlist', '--quiet', '--no-warnings'
+            '--no-playlist', '--quiet', '--no-warnings',
+            ...ytYoutubeArgs()
         ], 30000);
         const lineas = stdout.trim().split('\n').filter(Boolean);
         if (!lineas.length) { await sock.sendMessage(jid, { text: '❌ No se encontraron resultados.' }); return; }
