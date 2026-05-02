@@ -427,6 +427,26 @@ const PERSONAJES_QUIEN = [
 ];
 
 // ══════════════════════════════════════════
+//  SISTEMA DE RACHAS
+// ══════════════════════════════════════════
+function procesarRacha(u) {
+    if (!u.contadores) u.contadores = {};
+    u.racha = (u.racha || 0) + 1;
+    let bonus = 0, msg = '';
+    if      (u.racha === 3)                        { bonus = 75;  msg = `\n\n🔥 *¡Racha de 3 victorias!* +${bonus} bonus ⓃNexCoins`; }
+    else if (u.racha === 5)                        { bonus = 150; msg = `\n\n🔥🔥 *¡Racha de 5 victorias!* +${bonus} bonus ⓃNexCoins`; }
+    else if (u.racha === 10)                       { bonus = 350; msg = `\n\n🏆 *¡RACHA LEGENDARIA x10!* +${bonus} bonus ⓃNexCoins`; }
+    else if (u.racha > 10 && u.racha % 5 === 0)   { bonus = 200; msg = `\n\n⚡ *¡Racha imparable x${u.racha}!* +${bonus} bonus ⓃNexCoins`; }
+    else if (u.racha >= 3)                         { msg = `\n\n🔥 Racha: *${u.racha} victorias seguidas*`; }
+    if (bonus > 0) u.monedas = (u.monedas || 0) + bonus;
+    return msg;
+}
+
+function resetRacha(u) {
+    u.racha = 0;
+}
+
+// ══════════════════════════════════════════
 //  TRIVIA
 // ══════════════════════════════════════════
 async function cmdTrivia(sock, jid, senderJid) {
@@ -538,7 +558,7 @@ async function cmdPpt(sock, jid, senderJid, args = []) {
     const emojiBot = opciones[eleccionBot];
 
     const u = getUsuario(senderJid);
-    let resultado, premio = 0;
+    let resultado, premio = 0, rachaPpt = '';
 
     if (eleccionUsuario === eleccionBot) {
         resultado = '🤝 *¡EMPATE!*';
@@ -551,18 +571,20 @@ async function cmdPpt(sock, jid, senderJid, args = []) {
         u.monedas = (u.monedas || 0) + premio;
         if (!u.contadores) u.contadores = {};
         u.contadores.ganadosPpt = (u.contadores.ganadosPpt || 0) + 1;
+        rachaPpt = procesarRacha(u);
         guardarUsuario(senderJid, u);
         resultado = `🎉 *¡GANASTE!* +*${premio} ⓃNexCoins*`;
     } else {
         const perdida = Math.floor(Math.random() * 50) + 20;
         const real = Math.min(perdida, u.monedas || 0);
         u.monedas = (u.monedas || 0) - real;
+        resetRacha(u);
         guardarUsuario(senderJid, u);
-        resultado = `😢 *Perdiste* —*${real} ⓃNexCoins*`;
+        resultado = `😢 *Perdiste* —*${real} ⓃNexCoins*\n_Racha reiniciada._`;
     }
 
     await sock.sendMessage(jid, {
-        text: `✊✋✌️ *PIEDRA · PAPEL · TIJERA*\n\n👤 Tú: ${emojiUser} _${eleccionUsuario}_\n🤖 Bot: ${emojiBot} _${eleccionBot}_\n\n${resultado}\n💰 Saldo: *${u.monedas} ⓃNexCoins*`
+        text: `✊✋✌️ *PIEDRA · PAPEL · TIJERA*\n\n👤 Tú: ${emojiUser} _${eleccionUsuario}_\n🤖 Bot: ${emojiBot} _${eleccionBot}_\n\n${resultado}\n💰 Saldo: *${u.monedas} ⓃNexCoins*${rachaPpt}`
     });
 }
 
@@ -732,9 +754,10 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
                 u.monedas = (u.monedas || 0) + partida.premio;
                 if (!u.contadores) u.contadores = {};
                 u.contadores.ganadosAhorcado = (u.contadores.ganadosAhorcado || 0) + 1;
+                const rachaMsg = procesarRacha(u);
                 guardarUsuario(senderJid, u);
                 await sock.sendMessage(jid, {
-                    text: `🎉 *¡@${senderJid.split('@')[0]} adivinó la palabra completa!*\n\n✅ Era: *${partida.palabra.toUpperCase()}*\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                    text: `🎉 *¡@${senderJid.split('@')[0]} adivinó la palabra completa!*\n\n✅ Era: *${partida.palabra.toUpperCase()}*\n💰 Ganaste *${partida.premio} ⓃNexCoins*!${rachaMsg}`,
                     mentions: [senderJid]
                 });
                 return true;
@@ -760,9 +783,10 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
                 u.monedas = (u.monedas || 0) + partida.premio;
                 if (!u.contadores) u.contadores = {};
                 u.contadores.ganadosAhorcado = (u.contadores.ganadosAhorcado || 0) + 1;
+                const rachaMsg = procesarRacha(u);
                 guardarUsuario(senderJid, u);
                 await sock.sendMessage(jid, {
-                    text: `🎉 *¡@${senderJid.split('@')[0]} completó la palabra!*\n\n✅ *${partida.palabra.toUpperCase()}*\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                    text: `🎉 *¡@${senderJid.split('@')[0]} completó la palabra!*\n\n✅ *${partida.palabra.toUpperCase()}*\n💰 Ganaste *${partida.premio} ⓃNexCoins*!${rachaMsg}`,
                     mentions: [senderJid]
                 });
             } else {
@@ -776,8 +800,11 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
             if (partida.erroneas.size >= 6) {
                 clearTimeout(partida.timeout);
                 partidas.delete(jid);
+                const uL = getUsuario(senderJid);
+                resetRacha(uL);
+                guardarUsuario(senderJid, uL);
                 await sock.sendMessage(jid, {
-                    text: `💀 *¡Se acabaron los intentos!*\n\n${dibujarAhorcado(6)}\n\nLa palabra era: *${partida.palabra.toUpperCase()}*`
+                    text: `💀 *¡Se acabaron los intentos!*\n\n${dibujarAhorcado(6)}\n\nLa palabra era: *${partida.palabra.toUpperCase()}*\n_Racha reiniciada._`
                 });
             } else {
                 await sock.sendMessage(jid, {
@@ -798,9 +825,10 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
             u.monedas = (u.monedas || 0) + partida.premio;
             if (!u.contadores) u.contadores = {};
             u.contadores.ganadosScramble = (u.contadores.ganadosScramble || 0) + 1;
+            const rachaScramble = procesarRacha(u);
             guardarUsuario(senderJid, u);
             await sock.sendMessage(jid, {
-                text: `🔀 *¡CORRECTO, @${senderJid.split('@')[0]}!*\n\n✅ La palabra era: *${partida.palabra.toUpperCase()}* ${partida.emoji}\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                text: `🔀 *¡CORRECTO, @${senderJid.split('@')[0]}!*\n\n✅ La palabra era: *${partida.palabra.toUpperCase()}* ${partida.emoji}\n💰 Ganaste *${partida.premio} ⓃNexCoins*!${rachaScramble}`,
                 mentions: [senderJid]
             });
             return true;
@@ -821,9 +849,10 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
             u.monedas = (u.monedas || 0) + premioPista;
             if (!u.contadores) u.contadores = {};
             u.contadores.ganadosQuien = (u.contadores.ganadosQuien || 0) + 1;
+            const rachaQuien = procesarRacha(u);
             guardarUsuario(senderJid, u);
             await sock.sendMessage(jid, {
-                text: `🕵️ *¡@${senderJid.split('@')[0]} lo adivinó!*\n\n✅ Era: *${partida.nombre.toUpperCase()}*\n💰 Ganaste *${premioPista} ⓃNexCoins*! (pista ${partida.pista + 1}/3)`,
+                text: `🕵️ *¡@${senderJid.split('@')[0]} lo adivinó!*\n\n✅ Era: *${partida.nombre.toUpperCase()}*\n💰 Ganaste *${premioPista} ⓃNexCoins*! (pista ${partida.pista + 1}/3)${rachaQuien}`,
                 mentions: [senderJid]
             });
             return true;
@@ -849,9 +878,10 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
             u.monedas = (u.monedas || 0) + partida.premio;
             if (!u.contadores) u.contadores = {};
             u.contadores.ganadosTrivia = (u.contadores.ganadosTrivia || 0) + 1;
+            const rachaTrivia = procesarRacha(u);
             guardarUsuario(senderJid, u);
             await sock.sendMessage(jid, {
-                text: `✅ *¡CORRECTO, @${senderJid.split('@')[0]}!*\n\n🎉 Respuesta: *${partida.respuesta}*\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                text: `✅ *¡CORRECTO, @${senderJid.split('@')[0]}!*\n\n🎉 Respuesta: *${partida.respuesta}*\n💰 Ganaste *${partida.premio} ⓃNexCoins*!${rachaTrivia}`,
                 mentions: [senderJid]
             });
             return true;
@@ -868,9 +898,10 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
             u.monedas = (u.monedas || 0) + partida.premio;
             if (!u.contadores) u.contadores = {};
             u.contadores.ganadosMath = (u.contadores.ganadosMath || 0) + 1;
+            const rachaMath = procesarRacha(u);
             guardarUsuario(senderJid, u);
             await sock.sendMessage(jid, {
-                text: `✅ *¡CORRECTO, @${senderJid.split('@')[0]}!*\n\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                text: `✅ *¡CORRECTO, @${senderJid.split('@')[0]}!*\n\n💰 Ganaste *${partida.premio} ⓃNexCoins*!${rachaMath}`,
                 mentions: [senderJid]
             });
             return true;
@@ -888,9 +919,11 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
             partidas.delete(jid);
             const u = getUsuario(senderJid);
             u.monedas = (u.monedas || 0) + partida.premio;
+            if (!u.contadores) u.contadores = {};
+            const rachaGuess = procesarRacha(u);
             guardarUsuario(senderJid, u);
             await sock.sendMessage(jid, {
-                text: `🎯 *¡ADIVINASTE, @${senderJid.split('@')[0]}!*\n\nEl número era *${num}* ✅\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                text: `🎯 *¡ADIVINASTE, @${senderJid.split('@')[0]}!*\n\nEl número era *${num}* ✅\n💰 Ganaste *${partida.premio} ⓃNexCoins*!${rachaGuess}`,
                 mentions: [senderJid]
             });
             return true;
@@ -898,7 +931,10 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
         if (partida.intentos >= 5) {
             clearTimeout(partida.timeout);
             partidas.delete(jid);
-            await sock.sendMessage(jid, { text: `❌ Sin más intentos. El número era *${partida.numero}*` });
+            const uG = getUsuario(senderJid);
+            resetRacha(uG);
+            guardarUsuario(senderJid, uG);
+            await sock.sendMessage(jid, { text: `❌ Sin más intentos. El número era *${partida.numero}*\n_Racha reiniciada._` });
             return true;
         }
         const pista = num < partida.numero ? '📈 ¡Más alto!' : '📉 ¡Más bajo!';
