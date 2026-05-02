@@ -45,13 +45,21 @@ function ytdlpHeadersArgs(referer = 'https://www.google.com/') {
 
 const YT_COOKIES_PATH = path.join(__dirname, '..', 'cookies.txt');
 
+function tieneCookiesReales() {
+    try {
+        if (!fs.existsSync(YT_COOKIES_PATH)) return false;
+        const contenido = fs.readFileSync(YT_COOKIES_PATH, 'utf8');
+        return contenido.split('\n').some(l => l.trim() && !l.startsWith('#'));
+    } catch { return false; }
+}
+
 function ytYoutubeArgs() {
     const args = [
         '--extractor-args', 'youtube:player_client=android',
         '--add-header', `User-Agent:${UA}`,
         '--add-header', 'Accept-Language:en-US,en;q=0.9'
     ];
-    if (fs.existsSync(YT_COOKIES_PATH)) {
+    if (tieneCookiesReales()) {
         args.push('--cookies', YT_COOKIES_PATH);
     }
     return args;
