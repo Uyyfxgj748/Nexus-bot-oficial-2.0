@@ -6,19 +6,26 @@ const { isOwner, addOwner, removeOwner, getOwners, SUPER_OWNER } = require('./ow
 const rutaEstado = './data/estado.json';
 let botActivo;
 let modoMantenimiento;
+let mensajeMantenimiento;
 
 if (fs.existsSync(rutaEstado)) {
-    const data = JSON.parse(fs.readFileSync(rutaEstado));
-    botActivo         = data.activo         ?? true;
-    modoMantenimiento = data.mantenimiento  ?? false;
+    const data        = JSON.parse(fs.readFileSync(rutaEstado));
+    botActivo         = data.activo            ?? true;
+    modoMantenimiento = data.mantenimiento     ?? false;
+    mensajeMantenimiento = data.msgMantenimiento ?? '🔧 *Bot en mantenimiento.*\nEstamos haciendo mejoras, vuelve en un momento.';
 } else {
-    botActivo         = true;
-    modoMantenimiento = false;
-    fs.writeFileSync(rutaEstado, JSON.stringify({ activo: true, mantenimiento: false }, null, 2));
+    botActivo            = true;
+    modoMantenimiento    = false;
+    mensajeMantenimiento = '🔧 *Bot en mantenimiento.*\nEstamos haciendo mejoras, vuelve en un momento.';
+    fs.writeFileSync(rutaEstado, JSON.stringify({ activo: true, mantenimiento: false, msgMantenimiento: mensajeMantenimiento }, null, 2));
 }
 
 function guardarEstado() {
-    fs.writeFileSync(rutaEstado, JSON.stringify({ activo: botActivo, mantenimiento: modoMantenimiento }, null, 2));
+    fs.writeFileSync(rutaEstado, JSON.stringify({
+        activo:           botActivo,
+        mantenimiento:    modoMantenimiento,
+        msgMantenimiento: mensajeMantenimiento
+    }, null, 2));
 }
 
 // ── Módulos ────────────────────────────────────────────────────────────────
@@ -394,13 +401,31 @@ async function manejarMensaje(sock, msg, groupMetadata) {
         guardarEstado();
         if (modoMantenimiento) {
             await sock.sendMessage(jid, {
-                text: '🔧 *Modo mantenimiento activado.*\n\nSolo los owners pueden usar el bot.\nUsa *#mantenimiento* de nuevo para desactivarlo.'
+                text: `🔧 *Modo mantenimiento activado.*\n\nSolo los owners pueden usar el bot.\nMensaje actual:\n_"${mensajeMantenimiento}"_\n\nUsa *#setmaint <texto>* para personalizar el mensaje.\nUsa *#mantenimiento* de nuevo para desactivarlo.`
             });
         } else {
             await sock.sendMessage(jid, {
                 text: '✅ *Modo mantenimiento desactivado.*\n\nEl bot vuelve a estar disponible para todos.'
             });
         }
+        return;
+    }
+
+    if (textoLower.startsWith('#setmaint ') || textoLower.startsWith('#setmaintenancemsg ')) {
+        if (!isOwner(senderJid)) {
+            await sock.sendMessage(jid, { text: '⛔ Solo el owner puede usar este comando.' });
+            return;
+        }
+        const nuevoMsg = texto.slice(texto.indexOf(' ') + 1).trim();
+        if (!nuevoMsg) {
+            await sock.sendMessage(jid, { text: '❌ Uso: *#setmaint <mensaje>*\nEjemplo: _#setmaint Volvemos en 30 minutos_ 🛠️' });
+            return;
+        }
+        mensajeMantenimiento = nuevoMsg;
+        guardarEstado();
+        await sock.sendMessage(jid, {
+            text: `✅ *Mensaje de mantenimiento actualizado:*\n\n_"${mensajeMantenimiento}"_`
+        });
         return;
     }
 
@@ -415,9 +440,7 @@ async function manejarMensaje(sock, msg, groupMetadata) {
     // Mantenimiento check — bloquea todo excepto owners
     if (modoMantenimiento && !isOwner(senderJid)) {
         if (texto.startsWith('#')) {
-            await sock.sendMessage(jid, {
-                text: '🔧 *Bot en mantenimiento.*\nEstamos haciendo mejoras, vuelve en un momento.'
-            });
+            await sock.sendMessage(jid, { text: mensajeMantenimiento });
         }
         return;
     }

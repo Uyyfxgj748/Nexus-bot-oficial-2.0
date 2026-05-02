@@ -576,6 +576,10 @@ Control absoluto del bot, sólo para owners.
   | Reiniciar el bot
 \`#on\` / \`#off\`
   | Encender o apagar el bot
+\`#mantenimiento\` / \`#maint\`
+  | Activar/desactivar modo mantenimiento (bloquea el bot para no-owners)
+\`#setmaint\` _[mensaje]_
+  | Personalizar el mensaje que ven los usuarios durante el mantenimiento
 \`#setprefix\` _[carácter]_
   | Cambiar prefijo (metadata)
 \`#setchannel\` _[link]_
