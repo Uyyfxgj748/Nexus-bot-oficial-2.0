@@ -11273,5 +11273,23 @@
     "genero": null,
     "descripcion": null,
     "advertencias": 0
+  },
+  "114233916281053@lid": {
+    "nombre": "114233916281053",
+    "pushName": "꧁༺ 𝔹𝕃𝔼𝕏𝕀𝕋𝕆 ℙ𝕍 ༻꧂",
+    "monedas": 200,
+    "banco": 0,
+    "ultimoDiario": null,
+    "ultimoTrabajo": null,
+    "inventario": [],
+    "nivel": 1,
+    "experiencia": 5,
+    "mensajes": 1,
+    "pareja": null,
+    "parejaNombre": null,
+    "cumpleanos": null,
+    "genero": null,
+    "descripcion": null,
+    "advertencias": 0
   }
 }

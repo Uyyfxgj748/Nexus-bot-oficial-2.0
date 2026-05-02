@@ -254,5 +254,13 @@
     "mensajeDespedida": "Hasta luego @usuario 👋",
     "soloAdmin": false,
     "limiteAdvertencias": 3
+  },
+  "120363406148642794@g.us": {
+    "bienvenida": false,
+    "mensajeBienvenida": "¡Bienvenido/a @usuario al grupo!",
+    "despedida": false,
+    "mensajeDespedida": "Hasta luego @usuario 👋",
+    "soloAdmin": false,
+    "limiteAdvertencias": 3
   }
 }

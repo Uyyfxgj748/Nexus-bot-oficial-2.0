@@ -5,17 +5,20 @@ const { isOwner, addOwner, removeOwner, getOwners, SUPER_OWNER } = require('./ow
 
 const rutaEstado = './data/estado.json';
 let botActivo;
+let modoMantenimiento;
 
 if (fs.existsSync(rutaEstado)) {
     const data = JSON.parse(fs.readFileSync(rutaEstado));
-    botActivo = data.activo;
+    botActivo         = data.activo         ?? true;
+    modoMantenimiento = data.mantenimiento  ?? false;
 } else {
-    botActivo = true;
-    fs.writeFileSync(rutaEstado, JSON.stringify({ activo: true }, null, 2));
+    botActivo         = true;
+    modoMantenimiento = false;
+    fs.writeFileSync(rutaEstado, JSON.stringify({ activo: true, mantenimiento: false }, null, 2));
 }
 
 function guardarEstado() {
-    fs.writeFileSync(rutaEstado, JSON.stringify({ activo: botActivo }, null, 2));
+    fs.writeFileSync(rutaEstado, JSON.stringify({ activo: botActivo, mantenimiento: modoMantenimiento }, null, 2));
 }
 
 // ── Módulos ────────────────────────────────────────────────────────────────
@@ -381,10 +384,40 @@ async function manejarMensaje(sock, msg, groupMetadata) {
         return;
     }
 
+    // ── Modo mantenimiento ─────────────────────────────────────────────────
+    if (textoLower === '#mantenimiento' || textoLower === '#maint' || textoLower === '#maintenance') {
+        if (!isOwner(senderJid)) {
+            await sock.sendMessage(jid, { text: '⛔ Solo el owner puede usar este comando.' });
+            return;
+        }
+        modoMantenimiento = !modoMantenimiento;
+        guardarEstado();
+        if (modoMantenimiento) {
+            await sock.sendMessage(jid, {
+                text: '🔧 *Modo mantenimiento activado.*\n\nSolo los owners pueden usar el bot.\nUsa *#mantenimiento* de nuevo para desactivarlo.'
+            });
+        } else {
+            await sock.sendMessage(jid, {
+                text: '✅ *Modo mantenimiento desactivado.*\n\nEl bot vuelve a estar disponible para todos.'
+            });
+        }
+        return;
+    }
+
     // Global off check
     if (!botActivo) {
         if (texto.startsWith('#')) {
             await sock.sendMessage(jid, { text: '⚠️ El bot está apagado. Solo el owner puede activarlo con *#on*.' });
+        }
+        return;
+    }
+
+    // Mantenimiento check — bloquea todo excepto owners
+    if (modoMantenimiento && !isOwner(senderJid)) {
+        if (texto.startsWith('#')) {
+            await sock.sendMessage(jid, {
+                text: '🔧 *Bot en mantenimiento.*\nEstamos haciendo mejoras, vuelve en un momento.'
+            });
         }
         return;
     }
