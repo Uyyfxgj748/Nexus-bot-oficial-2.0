@@ -8,26 +8,62 @@ const axios = require('axios');
 const ffmpeg = require('fluent-ffmpeg');
 const ffmpegPath = require('@ffmpeg-installer/ffmpeg').path;
 ffmpeg.setFfmpegPath(ffmpegPath);
+const botState = require('./botState');
+
+function formatUptime(ms) {
+    const totalSeg = Math.floor(ms / 1000);
+    const dias  = Math.floor(totalSeg / 86400);
+    const horas = Math.floor((totalSeg % 86400) / 3600);
+    const mins  = Math.floor((totalSeg % 3600) / 60);
+    const segs  = totalSeg % 60;
+    if (dias > 0)  return `${dias}d ${horas}h ${mins}m`;
+    if (horas > 0) return `${horas}h ${mins}m ${segs}s`;
+    return `${mins}m ${segs}s`;
+}
+
+function formatSilencio(ms) {
+    const segs = Math.floor(ms / 1000);
+    if (segs < 60)  return `${segs}s`;
+    const mins = Math.floor(segs / 60);
+    if (mins < 60)  return `${mins}m ${segs % 60}s`;
+    return `${Math.floor(mins / 60)}h ${mins % 60}m`;
+}
 
 async function cmdPing(sock, jid) {
     const inicio = Date.now();
     await sock.sendMessage(jid, { text: '🏓 Pong!' });
     const ms = Date.now() - inicio;
-    await sock.sendMessage(jid, { text: `⚡ Latencia: *${ms}ms*` });
+
+    const silencio = formatSilencio(Date.now() - botState.ultimoMensaje);
+    const uptime   = formatUptime(Date.now() - botState.startTime);
+
+    await sock.sendMessage(jid, {
+        text: `⚡ *Latencia:* ${ms}ms\n` +
+              `⏱️ *Uptime:* ${uptime}\n` +
+              `💬 *Último mensaje:* hace ${silencio}\n` +
+              `🟢 *Estado:* ${botState.conectado ? 'Conectado' : 'Reconectando...'}`
+    });
 }
 
 async function cmdStatus(sock, jid) {
-    const mem = process.memoryUsage();
-    const uptime = process.uptime();
-    const horas = Math.floor(uptime / 3600);
-    const minutos = Math.floor((uptime % 3600) / 60);
-    const texto = `╔══════════════════╗
+    const mem    = process.memoryUsage();
+    const uptime = formatUptime(Date.now() - botState.startTime);
+    const silencio = formatSilencio(Date.now() - botState.ultimoMensaje);
+    const ramUsed  = Math.round(mem.heapUsed  / 1024 / 1024);
+    const ramTotal = Math.round(mem.heapTotal / 1024 / 1024);
+    const estado   = botState.conectado ? '🟢 Online' : '🔴 Reconectando';
+
+    const texto =
+`╔══════════════════╗
 ║    🤖 ESTADO BOT    ║
 ╚══════════════════╝
-✅ Estado: *Online*
-⏱️ Uptime: *${horas}h ${minutos}m*
-💾 RAM: *${Math.round(mem.heapUsed / 1024 / 1024)}MB*
-🟢 Funcionando correctamente`;
+${estado}
+⏱️ *Uptime:* ${uptime}
+💬 *Último mensaje:* hace ${silencio}
+💾 *RAM:* ${ramUsed}MB / ${ramTotal}MB
+🔄 *Reconexiones:* ${botState.intentosReconexion}
+🐕 *Watchdog:* activo (revisa c/5 min)`;
+
     await sock.sendMessage(jid, { text: texto });
 }
 

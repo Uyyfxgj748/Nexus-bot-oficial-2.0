@@ -17,6 +17,7 @@ const http  = require('http');
 const { manejarMensaje } = require('./src/handler');
 const { getGrupo } = require('./src/database');
 const { manejarMensajePersonajes } = require('./src/personajes');
+const botState = require('./src/botState');
 
 // ── Logger silencioso ────────────────────────────────────────────────────
 const logger = pino({ level: 'silent' });
@@ -60,9 +61,8 @@ let corriendo = false;
 let intentosReconexion = 0;
 
 // ── Watchdog: reconexión automática por silencio o conexión muerta ───────
-let ultimoMensaje   = Date.now();
-let sockActivo      = null;
-let watchdogTimer   = null;
+let sockActivo    = null;
+let watchdogTimer = null;
 
 const WATCHDOG_INTERVALO = 5  * 60 * 1000;   // revisar cada 5 min
 const WATCHDOG_UMBRAL    = 15 * 60 * 1000;   // umbral de silencio: 15 min
@@ -71,7 +71,7 @@ function iniciarWatchdog() {
     if (watchdogTimer) clearInterval(watchdogTimer);
     watchdogTimer = setInterval(async () => {
         if (!corriendo || !sockActivo) return;
-        const silencio = Date.now() - ultimoMensaje;
+        const silencio = Date.now() - botState.ultimoMensaje;
         if (silencio < WATCHDOG_UMBRAL) return;
 
         const mins = Math.round(silencio / 60000);
@@ -171,16 +171,19 @@ async function iniciarBot() {
             }
 
             if (connection === 'open') {
-                intentosReconexion = 0;
-                sockActivo    = sock;
-                ultimoMensaje = Date.now();
+                intentosReconexion         = 0;
+                botState.intentosReconexion = 0;
+                botState.conectado         = true;
+                botState.ultimoMensaje     = Date.now();
+                sockActivo = sock;
                 iniciarWatchdog();
                 console.log('✅ Bot conectado.');
             }
 
             if (connection === 'close') {
-                corriendo  = false;
-                sockActivo = null;
+                corriendo          = false;
+                sockActivo         = null;
+                botState.conectado = false;
                 const code = lastDisconnect?.error?.output?.statusCode;
 
                 // Sesión cerrada permanentemente → no reconectar
@@ -191,6 +194,7 @@ async function iniciarBot() {
 
                 // Backoff exponencial: espera más tiempo en cada reintento
                 intentosReconexion++;
+                botState.intentosReconexion = intentosReconexion;
                 const base    = code === 440 ? 8000 : 3000;
                 const demora  = Math.min(base * intentosReconexion, 30_000);
                 const razon   = DisconnectReason[code] || `código ${code}`;
@@ -261,7 +265,7 @@ async function iniciarBot() {
             if (type !== 'notify') return;
 
             // Registrar actividad para el watchdog
-            ultimoMensaje = Date.now();
+            botState.ultimoMensaje = Date.now();
 
             for (const msg of messages) {
                 try {
