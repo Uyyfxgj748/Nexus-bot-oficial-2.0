@@ -98,7 +98,7 @@ const {
 const {
     esAdmin, verificarAntilink, cmdKick, cmdPromote, cmdDemote,
     cmdAntilink, cmdClose, cmdSetwelcome, cmdSetgoodbye, cmdWelcome,
-    cmdGoodbye, cmdOnlyadmin, cmdOpen, cmdWarn, cmdDelwarn, cmdWarns,
+    cmdGoodbye, cmdOnlyadmin, cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns,
     cmdSetwarnlimit, cmdTopmensajes, cmdAlerts, cmdToggleEconomy, cmdToggleGacha,
     cmdToggleNsfw, cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,
     cmdSetWelcomeImage, cmdDelWelcomeImage, cmdSetGoodbyeImage, cmdDelGoodbyeImage,
@@ -1034,6 +1034,8 @@ ${sep}
                 await cmdDelwarn(sockR, jid, groupMetadata, senderJid, mencionados); break;
             case 'warns':
                 await cmdWarns(sockR, jid, groupMetadata, senderJid, mencionados); break;
+            case 'resetwarns':
+                await cmdResetwarns(sockR, jid, groupMetadata, senderJid, mencionados); break;
             case 'setwarnlimit':
                 await cmdSetwarnlimit(sockR, jid, groupMetadata, senderJid, args); break;
             case 'topmensajes': case 'topcount': case 'topmessages': case 'topmsgcount':

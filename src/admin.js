@@ -397,7 +397,7 @@ async function cmdClose(sock, jid, groupMetadata, senderJid) {
 }
 
 async function cmdWarn(sock, jid, groupMetadata, senderJid, mencionados, args) {
-    if (!esAdmin(groupMetadata, senderJid)) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
         await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
         return;
     }
@@ -408,23 +408,23 @@ async function cmdWarn(sock, jid, groupMetadata, senderJid, mencionados, args) {
     const objetivo = mencionados[0];
     const razon = args.filter(a => !a.startsWith('@')).join(' ') || 'Sin razón especificada';
     const g = getGrupo(jid);
-    const u = getUsuario(objetivo);
-    u.advertencias = (u.advertencias || 0) + 1;
-    guardarUsuario(objetivo, u);
+    if (!g.warns) g.warns = {};
+    g.warns[objetivo] = (g.warns[objetivo] || 0) + 1;
+    guardarGrupo(jid, g);
     const limite = g.limiteAdvertencias || 3;
     await sock.sendMessage(jid, {
-        text: `⚠️ *Advertencia* para @${objetivo.split('@')[0]}\n📝 Razón: ${razon}\n🔢 Advertencias: *${u.advertencias}/${limite}*`,
+        text: `⚠️ *Advertencia* para @${objetivo.split('@')[0]}\n📝 Razón: ${razon}\n🔢 Advertencias: *${g.warns[objetivo]}/${limite}*`,
         mentions: [objetivo]
     });
-    if (u.advertencias >= limite) {
+    if (g.warns[objetivo] >= limite) {
         try {
             await sock.groupParticipantsUpdate(jid, [objetivo], 'remove');
             await sock.sendMessage(jid, {
-                text: `🚫 @${objetivo.split('@')[0]} fue expulsado por alcanzar el límite de advertencias.`,
+                text: `🚫 @${objetivo.split('@')[0]} fue expulsado por alcanzar el límite de advertencias (${limite}).`,
                 mentions: [objetivo]
             });
-            u.advertencias = 0;
-            guardarUsuario(objetivo, u);
+            g.warns[objetivo] = 0;
+            guardarGrupo(jid, g);
         } catch {
             await sock.sendMessage(jid, { text: '❌ No pude expulsar al usuario. Verifica mis permisos de administrador.' });
         }
@@ -432,7 +432,7 @@ async function cmdWarn(sock, jid, groupMetadata, senderJid, mencionados, args) {
 }
 
 async function cmdDelwarn(sock, jid, groupMetadata, senderJid, mencionados) {
-    if (!esAdmin(groupMetadata, senderJid)) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
         await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
         return;
     }
@@ -441,36 +441,56 @@ async function cmdDelwarn(sock, jid, groupMetadata, senderJid, mencionados) {
         return;
     }
     const objetivo = mencionados[0];
-    const u = getUsuario(objetivo);
-    if (!u.advertencias || u.advertencias === 0) {
-        await sock.sendMessage(jid, { text: `ℹ️ @${objetivo.split('@')[0]} no tiene advertencias.`, mentions: [objetivo] });
+    const g = getGrupo(jid);
+    if (!g.warns) g.warns = {};
+    if (!g.warns[objetivo] || g.warns[objetivo] === 0) {
+        await sock.sendMessage(jid, { text: `ℹ️ @${objetivo.split('@')[0]} no tiene advertencias en este grupo.`, mentions: [objetivo] });
         return;
     }
-    u.advertencias = Math.max(0, u.advertencias - 1);
-    guardarUsuario(objetivo, u);
-    const g = getGrupo(jid);
+    g.warns[objetivo] = Math.max(0, g.warns[objetivo] - 1);
+    guardarGrupo(jid, g);
     await sock.sendMessage(jid, {
-        text: `✅ Se eliminó una advertencia de @${objetivo.split('@')[0]}\n🔢 Advertencias: *${u.advertencias}/${g.limiteAdvertencias || 3}*`,
+        text: `✅ Se eliminó una advertencia de @${objetivo.split('@')[0]}\n🔢 Advertencias: *${g.warns[objetivo]}/${g.limiteAdvertencias || 3}*`,
         mentions: [objetivo]
     });
 }
 
 async function cmdWarns(sock, jid, groupMetadata, senderJid, mencionados) {
-    if (!esAdmin(groupMetadata, senderJid)) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
         await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
         return;
     }
     const objetivo = mencionados && mencionados.length > 0 ? mencionados[0] : senderJid;
-    const u = getUsuario(objetivo);
     const g = getGrupo(jid);
+    const total = (g.warns && g.warns[objetivo]) || 0;
     await sock.sendMessage(jid, {
-        text: `⚠️ *Advertencias de @${objetivo.split('@')[0]}*\n🔢 Total: *${u.advertencias || 0}/${g.limiteAdvertencias || 3}*`,
+        text: `⚠️ *Advertencias de @${objetivo.split('@')[0]}* en este grupo\n🔢 Total: *${total}/${g.limiteAdvertencias || 3}*`,
+        mentions: [objetivo]
+    });
+}
+
+async function cmdResetwarns(sock, jid, groupMetadata, senderJid, mencionados) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    if (!mencionados || mencionados.length === 0) {
+        await sock.sendMessage(jid, { text: '❌ Uso: #resetwarns @usuario' });
+        return;
+    }
+    const objetivo = mencionados[0];
+    const g = getGrupo(jid);
+    if (!g.warns) g.warns = {};
+    g.warns[objetivo] = 0;
+    guardarGrupo(jid, g);
+    await sock.sendMessage(jid, {
+        text: `✅ Advertencias de @${objetivo.split('@')[0]} reiniciadas a *0/${g.limiteAdvertencias || 3}* en este grupo.`,
         mentions: [objetivo]
     });
 }
 
 async function cmdSetwarnlimit(sock, jid, groupMetadata, senderJid, args) {
-    if (!esAdmin(groupMetadata, senderJid)) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
         await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
         return;
     }
@@ -482,7 +502,7 @@ async function cmdSetwarnlimit(sock, jid, groupMetadata, senderJid, args) {
     const g = getGrupo(jid);
     g.limiteAdvertencias = num;
     guardarGrupo(jid, g);
-    await sock.sendMessage(jid, { text: `✅ Límite de advertencias establecido en *${num}*` });
+    await sock.sendMessage(jid, { text: `✅ Límite de advertencias establecido en *${num}* para este grupo.` });
 }
 
 async function cmdTopmensajes(sock, jid) {
@@ -682,7 +702,7 @@ module.exports = {
     esAdmin, esBotAdmin, verificarAntilink,
     cmdKick, cmdPromote, cmdDemote, cmdAntilink, cmdClose,
     cmdSetwelcome, cmdSetgoodbye, cmdWelcome, cmdGoodbye, cmdOnlyadmin,
-    cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdSetwarnlimit, cmdTopmensajes,
+    cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdSetwarnlimit, cmdTopmensajes,
     cmdAlerts, cmdToggleEconomy, cmdToggleGacha, cmdToggleNsfw,
     cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,
     cmdSetWelcomeImage, cmdDelWelcomeImage, cmdSetGoodbyeImage, cmdDelGoodbyeImage,
