@@ -526,6 +526,10 @@ Control total del grupo: orden, reglas y poder absoluto.
   | Quitar media de despedida
 \`#kick\` / \`#promote\` / \`#demote\` _[@u]_
   | Expulsar / Promover / Degradar
+\`#mutebot\` / \`#unmutebot\` _[@u]_
+  | Silenciar/Activar al usuario para el bot (ignora comandos y XP)
+\`#mutedlist\`
+  | Ver usuarios silenciados en el grupo
 \`#warn\` / \`#delwarn\` / \`#warns\` _[@u]_
   | Advertir / Quitar / Ver avisos (por grupo)
 \`#resetwarns\` _[@u]_

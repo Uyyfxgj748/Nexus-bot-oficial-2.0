@@ -489,6 +489,72 @@ async function cmdResetwarns(sock, jid, groupMetadata, senderJid, mencionados) {
     });
 }
 
+async function cmdMuteBot(sock, jid, groupMetadata, senderJid, mencionados) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    if (!mencionados || mencionados.length === 0) {
+        await sock.sendMessage(jid, { text: '❌ Uso: *#mutebot @usuario*\nEl bot ignorará todos sus comandos en este grupo.' });
+        return;
+    }
+    const objetivo = mencionados[0];
+    const g = getGrupo(jid);
+    if (!g.mutedUsers) g.mutedUsers = [];
+    if (g.mutedUsers.includes(objetivo)) {
+        await sock.sendMessage(jid, { text: `ℹ️ @${objetivo.split('@')[0]} ya está silenciado para el bot.`, mentions: [objetivo] });
+        return;
+    }
+    g.mutedUsers.push(objetivo);
+    guardarGrupo(jid, g);
+    await sock.sendMessage(jid, {
+        text: `🔇 *@${objetivo.split('@')[0]}* ha sido silenciado.\nEl bot ignorará sus comandos y no le dará XP en este grupo.\nUsa *#unmutebot @usuario* para revertirlo.`,
+        mentions: [objetivo]
+    });
+}
+
+async function cmdUnmuteBot(sock, jid, groupMetadata, senderJid, mencionados) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    if (!mencionados || mencionados.length === 0) {
+        await sock.sendMessage(jid, { text: '❌ Uso: *#unmutebot @usuario*' });
+        return;
+    }
+    const objetivo = mencionados[0];
+    const g = getGrupo(jid);
+    if (!g.mutedUsers || !g.mutedUsers.includes(objetivo)) {
+        await sock.sendMessage(jid, { text: `ℹ️ @${objetivo.split('@')[0]} no estaba silenciado.`, mentions: [objetivo] });
+        return;
+    }
+    g.mutedUsers = g.mutedUsers.filter(u => u !== objetivo);
+    guardarGrupo(jid, g);
+    await sock.sendMessage(jid, {
+        text: `🔊 *@${objetivo.split('@')[0]}* ya puede usar el bot de nuevo en este grupo.`,
+        mentions: [objetivo]
+    });
+}
+
+async function cmdMutedList(sock, jid, groupMetadata, senderJid) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    const g = getGrupo(jid);
+    const lista = g.mutedUsers || [];
+    if (!lista.length) {
+        await sock.sendMessage(jid, { text: '✅ No hay usuarios silenciados en este grupo.' });
+        return;
+    }
+    let texto = `╔══════════════════════════╗\n║  🔇  USUARIOS SILENCIADOS  ║\n╚══════════════════════════╝\n\n`;
+    lista.forEach((ujid, i) => {
+        texto += `*${i + 1}.* @${ujid.split('@')[0]}\n`;
+    });
+    texto += `\n_Usa *#unmutebot @usuario* para revertirlo._`;
+    await sock.sendMessage(jid, { text: texto, mentions: lista });
+}
+
 async function cmdWarnsList(sock, jid, groupMetadata, senderJid) {
     if (!esAdminOOwner(groupMetadata, senderJid)) {
         await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
@@ -731,6 +797,7 @@ module.exports = {
     cmdKick, cmdPromote, cmdDemote, cmdAntilink, cmdClose,
     cmdSetwelcome, cmdSetgoodbye, cmdWelcome, cmdGoodbye, cmdOnlyadmin,
     cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdWarnsList, cmdSetwarnlimit, cmdTopmensajes,
+    cmdMuteBot, cmdUnmuteBot, cmdMutedList,
     cmdAlerts, cmdToggleEconomy, cmdToggleGacha, cmdToggleNsfw,
     cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,
     cmdSetWelcomeImage, cmdDelWelcomeImage, cmdSetGoodbyeImage, cmdDelGoodbyeImage,

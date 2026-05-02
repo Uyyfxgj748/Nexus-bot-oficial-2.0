@@ -100,6 +100,7 @@ const {
     cmdAntilink, cmdClose, cmdSetwelcome, cmdSetgoodbye, cmdWelcome,
     cmdGoodbye, cmdOnlyadmin, cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdWarnsList,
     cmdSetwarnlimit, cmdTopmensajes, cmdAlerts, cmdToggleEconomy, cmdToggleGacha,
+    cmdMuteBot, cmdUnmuteBot, cmdMutedList,
     cmdToggleNsfw, cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,
     cmdSetWelcomeImage, cmdDelWelcomeImage, cmdSetGoodbyeImage, cmdDelGoodbyeImage,
     cmdSetMultimediaWelcome, cmdSetMultimediaGoodbye,
@@ -523,7 +524,9 @@ async function manejarMensaje(sock, msg, groupMetadata) {
     // ── EXP, level-up y antilink ───────────────────────────────────────────
     if (esGrupo && texto) {
         try {
-            const expRes = agregarExp(senderJid, 5);
+            const _gMute = getGrupo(jid);
+            const _esMutedXP = (_gMute.mutedUsers || []).includes(senderJid) && !isOwner(senderJid);
+            const expRes = _esMutedXP ? null : agregarExp(senderJid, 5);
             if (expRes && expRes.leveledUp) {
                 const nombre = pushName || senderJid.split('@')[0];
                 const sep = '═'.repeat(28);
@@ -592,6 +595,9 @@ ${sep}
     // Owners NO se ven afectados por #onlyadmin (sí siguen afectados por bot off,
     // que se comprueba antes en este handler).
     if (g && g.soloAdmin && !esAdmin(groupMetadata, senderJid) && !isOwner(senderJid)) return;
+
+    // Mutebot check — ignora comandos de usuarios silenciados (owners siempre pasan)
+    if (esGrupo && g && (g.mutedUsers || []).includes(senderJid) && !isOwner(senderJid)) return;
 
     getUsuario(senderJid);
 
@@ -1038,6 +1044,12 @@ ${sep}
                 await cmdResetwarns(sockR, jid, groupMetadata, senderJid, mencionados); break;
             case 'warnslist': case 'listwarn': case 'listwarnss': case 'listawarn':
                 await cmdWarnsList(sockR, jid, groupMetadata, senderJid); break;
+            case 'mutebot':
+                await cmdMuteBot(sockR, jid, groupMetadata, senderJid, mencionados); break;
+            case 'unmutebot':
+                await cmdUnmuteBot(sockR, jid, groupMetadata, senderJid, mencionados); break;
+            case 'mutedlist': case 'mutedusers': case 'silenciados':
+                await cmdMutedList(sockR, jid, groupMetadata, senderJid); break;
             case 'setwarnlimit':
                 await cmdSetwarnlimit(sockR, jid, groupMetadata, senderJid, args); break;
             case 'topmensajes': case 'topcount': case 'topmessages': case 'topmsgcount':
