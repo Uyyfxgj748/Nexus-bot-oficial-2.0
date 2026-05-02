@@ -528,6 +528,8 @@ Control total del grupo: orden, reglas y poder absoluto.
   | Expulsar / Promover / Degradar
 \`#tempban\` _[@u] [tiempo]_
   | Expulsar temporalmente (ej: #tempban @u 1h30m / 2d / 30m)
+\`#tempbans\`
+  | Ver todos los tempbans activos del grupo con tiempo restante
 \`#untempban\` _[@u]_
   | Cancelar un tempban activo y reincorporar al usuario
 \`#mutebot\` / \`#unmutebot\` _[@u]_

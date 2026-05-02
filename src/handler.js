@@ -100,7 +100,7 @@ const {
     cmdAntilink, cmdClose, cmdSetwelcome, cmdSetgoodbye, cmdWelcome,
     cmdGoodbye, cmdOnlyadmin, cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdWarnsList,
     cmdSetwarnlimit, cmdTopmensajes, cmdAlerts, cmdToggleEconomy, cmdToggleGacha,
-    cmdTempban, cmdUntempban,
+    cmdTempban, cmdTempbans, cmdUntempban,
     cmdMuteBot, cmdUnmuteBot, cmdMutedList,
     cmdToggleNsfw, cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,
     cmdSetWelcomeImage, cmdDelWelcomeImage, cmdSetGoodbyeImage, cmdDelGoodbyeImage,
@@ -1047,6 +1047,8 @@ ${sep}
                 await cmdWarnsList(sockR, jid, groupMetadata, senderJid); break;
             case 'tempban':
                 await cmdTempban(sockR, jid, groupMetadata, senderJid, mencionados, args); break;
+            case 'tempbans': case 'listbans': case 'banslist':
+                await cmdTempbans(sockR, jid, groupMetadata, senderJid); break;
             case 'untempban': case 'destempban':
                 await cmdUntempban(sockR, jid, groupMetadata, senderJid, mencionados); break;
             case 'mutebot':

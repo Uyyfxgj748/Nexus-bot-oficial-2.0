@@ -536,6 +536,35 @@ async function cmdTempban(sock, jid, groupMetadata, senderJid, mencionados, args
     });
 }
 
+async function cmdTempbans(sock, jid, groupMetadata, senderJid) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    const { cargarTempbans } = require('./tempban');
+    const ahora   = Date.now();
+    const activos = cargarTempbans().filter(b => b.groupJid === jid && b.expiry > ahora);
+    if (!activos.length) {
+        await sock.sendMessage(jid, { text: '✅ No hay tempbans activos en este grupo.' });
+        return;
+    }
+    activos.sort((a, b) => a.expiry - b.expiry);
+    const SEP = '─'.repeat(28);
+    let texto = `╔══════════════════════════╗\n║   🔨  TEMPBANS ACTIVOS   ║\n╚══════════════════════════╝\n\n`;
+    texto += `📋 Grupo: *${groupMetadata?.subject || jid}*\n${SEP}\n`;
+    const menciones = [];
+    activos.forEach((ban, i) => {
+        const restante = formatearDuracion(ban.expiry - ahora);
+        const expiry   = new Date(ban.expiry);
+        const hora     = expiry.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+        const fecha    = expiry.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit' });
+        texto += `*${i + 1}.* @${ban.userJid.split('@')[0]}\n⏳ Restante: *${restante}*\n📅 Vence: *${fecha} ${hora}*\n${SEP}\n`;
+        menciones.push(ban.userJid);
+    });
+    texto += `_Total: *${activos.length}* ban(s) activo(s)_\n_Usa *#untempban @usuario* para cancelar uno._`;
+    await sock.sendMessage(jid, { text: texto, mentions: menciones });
+}
+
 async function cmdUntempban(sock, jid, groupMetadata, senderJid, mencionados) {
     if (!esAdminOOwner(groupMetadata, senderJid)) {
         await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
@@ -874,7 +903,7 @@ module.exports = {
     cmdKick, cmdPromote, cmdDemote, cmdAntilink, cmdClose,
     cmdSetwelcome, cmdSetgoodbye, cmdWelcome, cmdGoodbye, cmdOnlyadmin,
     cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdWarnsList, cmdSetwarnlimit, cmdTopmensajes,
-    cmdTempban, cmdUntempban,
+    cmdTempban, cmdTempbans, cmdUntempban,
     cmdMuteBot, cmdUnmuteBot, cmdMutedList,
     cmdAlerts, cmdToggleEconomy, cmdToggleGacha, cmdToggleNsfw,
     cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,
