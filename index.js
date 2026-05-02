@@ -59,6 +59,39 @@ registrarPID();
 let corriendo = false;
 let intentosReconexion = 0;
 
+// ── Watchdog: reconexión automática por silencio o conexión muerta ───────
+let ultimoMensaje   = Date.now();
+let sockActivo      = null;
+let watchdogTimer   = null;
+
+const WATCHDOG_INTERVALO = 5  * 60 * 1000;   // revisar cada 5 min
+const WATCHDOG_UMBRAL    = 15 * 60 * 1000;   // umbral de silencio: 15 min
+
+function iniciarWatchdog() {
+    if (watchdogTimer) clearInterval(watchdogTimer);
+    watchdogTimer = setInterval(async () => {
+        if (!corriendo || !sockActivo) return;
+        const silencio = Date.now() - ultimoMensaje;
+        if (silencio < WATCHDOG_UMBRAL) return;
+
+        const mins = Math.round(silencio / 60000);
+        console.log(`🐕 Watchdog: ${mins} min sin actividad. Verificando conexión...`);
+
+        try {
+            await sockActivo.sendPresenceUpdate('available');
+            console.log(`🐕 Watchdog: conexión OK (${mins} min sin tráfico).`);
+        } catch (err) {
+            console.log(`🐕 Watchdog: conexión muerta (${err.message}). Reconectando...`);
+            const sockRef = sockActivo;
+            corriendo  = false;
+            sockActivo = null;
+            try { sockRef.end(new Error('watchdog')); } catch {}
+            await esperar(2000);
+            iniciarBot();
+        }
+    }, WATCHDOG_INTERVALO);
+}
+
 function preguntarNumero() {
     return new Promise((resolve) => {
         const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
@@ -139,11 +172,15 @@ async function iniciarBot() {
 
             if (connection === 'open') {
                 intentosReconexion = 0;
+                sockActivo    = sock;
+                ultimoMensaje = Date.now();
+                iniciarWatchdog();
                 console.log('✅ Bot conectado.');
             }
 
             if (connection === 'close') {
-                corriendo = false;
+                corriendo  = false;
+                sockActivo = null;
                 const code = lastDisconnect?.error?.output?.statusCode;
 
                 // Sesión cerrada permanentemente → no reconectar
@@ -222,6 +259,9 @@ async function iniciarBot() {
         // ── Mensajes entrantes ─────────────────────────────────────────
         sock.ev.on('messages.upsert', async ({ messages, type }) => {
             if (type !== 'notify') return;
+
+            // Registrar actividad para el watchdog
+            ultimoMensaje = Date.now();
 
             for (const msg of messages) {
                 try {
