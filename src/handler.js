@@ -43,7 +43,7 @@ const { cmdLogros, cmdListaLogros }                                = require('./
 const { cmdInventario: cmdInv2, cmdShop, cmdBuyItem, cmdUseItem }  = require('./items');
 const { cmdInvertir, cmdInteres, cmdPrestamo, cmdPagarPrestamo, cmdBancoInfo, verificarDeudaVencida } = require('./banco');
 const { cmdStats, cmdTrain, cmdFight }                             = require('./combate');
-const { cmdTrivia, cmdMath, cmdGuess, cmdWordchain, cmdStopGame, cmdPpt, procesarRespuesta } = require('./minijuegos');
+const { cmdTrivia, cmdMath, cmdGuess, cmdWordchain, cmdStopGame, cmdPpt, cmdAhorcado, cmdScramble, cmdQuien, procesarRespuesta } = require('./minijuegos');
 const { cmdMisiones, cmdClaimMision }                              = require('./misiones');
 const { cmdDarRep, cmdVerRep, cmdTopRep }                          = require('./reputacion');
 const { cmdPoll, cmdPollVote, cmdPollResults, cmdTruth, cmdDare, cmdTruthOrDare } = require('./social');
@@ -819,6 +819,12 @@ ${sep}
                 await cmdGuess(sockR, jid, senderJid); break;
             case 'wordchain': case 'palabras': case 'encadenada':
                 await cmdWordchain(sockR, jid, senderJid); break;
+            case 'ahorcado': case 'hangman': case 'horca':
+                await cmdAhorcado(sockR, jid, senderJid); break;
+            case 'scramble': case 'descifra': case 'revueltas':
+                await cmdScramble(sockR, jid, senderJid); break;
+            case 'quien': case 'quiensoy': case 'personaje': case 'adivina_personaje':
+                await cmdQuien(sockR, jid, senderJid); break;
             case 'stopgame': case 'parar': case 'endgame': case 'terminar':
                 await cmdStopGame(sockR, jid, senderJid); break;
 

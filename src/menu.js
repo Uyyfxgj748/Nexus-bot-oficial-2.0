@@ -304,6 +304,12 @@ Pon a prueba tu ingenio y suerte en distintos juegos grupales.
   | Adivina el número secreto
 \`#wordchain\` \`#palabras\`
   | Cadena de palabras sin repetir
+\`#ahorcado\` \`#hangman\`
+  | Adivina la palabra letra por letra
+\`#scramble\` \`#descifra\`
+  | Descifra la palabra revuelta
+\`#quien\` \`#personaje\`
+  | Adivina el personaje con pistas
 \`#stopgame\` \`#endgame\`
   | Terminar minijuego activo
 

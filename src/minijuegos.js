@@ -132,6 +132,98 @@ const TRIVIAS = [
 ];
 
 // ══════════════════════════════════════════
+//  BANCO DE PALABRAS — AHORCADO
+// ══════════════════════════════════════════
+const PALABRAS_AHORCADO = [
+    // animales
+    'cocodrilo','mariposa','tortuga','pingüino','delfin','jaguar','camello','cangrejo','gorila','halcon',
+    // naturaleza
+    'volcan','tornado','galaxia','relámpago','glaciar','tsunami','desierto','cascada','nebulosa','arrecife',
+    // comida
+    'albondiga','enchilada','guacamole','quesadilla','empanada','chocolate','hamburguesa','tamarindo','horchata','esquite',
+    // anime / cultura pop
+    'shinigami','kunai','hokage','sharingan','bankai','jutsu','katana','sensei','dattebayo','nakama',
+    // videojuegos
+    'dungeon','respawn','crafteo','inventario','habilidad','combate','escudo','pocion','dragón','castillo',
+    // general
+    'aventura','misterio','galaxia','piramide','laberinto','tesoro','fantasma','vampiro','guerrero','hechizo',
+    'universo','horizonte','libertad','esperanza','fortaleza','centinela','emboscada','tormenta','brujula','leyenda',
+];
+
+function dibujarAhorcado(errores) {
+    const etapas = [
+        '╔═══╗\n║    \n║    \n║    \n╚════',
+        '╔═══╗\n║   😵\n║    \n║    \n╚════',
+        '╔═══╗\n║   😵\n║    |\n║    \n╚════',
+        '╔═══╗\n║   😵\n║   /|\n║    \n╚════',
+        '╔═══╗\n║   😵\n║   /|\\\n║    \n╚════',
+        '╔═══╗\n║   😵\n║   /|\\\n║   / \n╚════',
+        '╔═══╗\n║   😵\n║   /|\\\n║   / \\\n╚════',
+    ];
+    return etapas[Math.min(errores, 6)];
+}
+
+function mostrarPalabra(palabra, adivinadas) {
+    return palabra.split('').map(l => (adivinadas.has(l) ? l.toUpperCase() : '_')).join(' ');
+}
+
+// ══════════════════════════════════════════
+//  BANCO DE PALABRAS — SCRAMBLE
+// ══════════════════════════════════════════
+const PALABRAS_SCRAMBLE = [
+    // 4 letras
+    { p: 'gato', cat: '🐱' }, { p: 'luna', cat: '🌙' }, { p: 'amor', cat: '❤️' },
+    { p: 'roca', cat: '🪨' }, { p: 'fuego', cat: '🔥' }, { p: 'agua', cat: '💧' },
+    // 5 letras
+    { p: 'anime', cat: '⛩️' }, { p: 'ninja', cat: '🥷' }, { p: 'katana', cat: '⚔️' },
+    { p: 'comet', cat: '☄️' }, { p: 'robot', cat: '🤖' }, { p: 'bruja', cat: '🧙' },
+    { p: 'playa', cat: '🏖️' }, { p: 'tigre', cat: '🐯' }, { p: 'flecha', cat: '🏹' },
+    // 6 letras
+    { p: 'dragon', cat: '🐲' }, { p: 'magia', cat: '✨' }, { p: 'espada', cat: '🗡️' },
+    { p: 'nube', cat: '☁️' }, { p: 'pirata', cat: '🏴‍☠️' }, { p: 'samurai', cat: '⚔️' },
+    { p: 'bosque', cat: '🌲' }, { p: 'trueno', cat: '⚡' }, { p: 'ciudad', cat: '🏙️' },
+    // 7+ letras
+    { p: 'castillo', cat: '🏰' }, { p: 'universo', cat: '🌌' }, { p: 'volcán', cat: '🌋' },
+    { p: 'tesoro', cat: '💰' }, { p: 'galaxia', cat: '🌠' }, { p: 'misterio', cat: '🔮' },
+    { p: 'fantasma', cat: '👻' }, { p: 'guerrero', cat: '🪖' }, { p: 'leyenda', cat: '📜' },
+    { p: 'tormenta', cat: '🌩️' }, { p: 'laberinto', cat: '🌀' },
+];
+
+function scrambleWord(palabra) {
+    const arr = palabra.split('');
+    for (let i = arr.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    // Si quedó igual, forzar cambio
+    if (arr.join('') === palabra && palabra.length > 1) {
+        [arr[0], arr[1]] = [arr[1], arr[0]];
+    }
+    return arr.join('').toUpperCase();
+}
+
+// ══════════════════════════════════════════
+//  BANCO DE PERSONAJES — #QUIEN
+// ══════════════════════════════════════════
+const PERSONAJES_QUIEN = [
+    { nombre: 'naruto', pistas: ['Es un ninja de pelo rubio con marcas en las mejillas.', 'Su sueño es convertirse en Hokage de su aldea.', 'Su jutsu más famoso es el Rasengan y su técnica del Kage Bunshin.'] },
+    { nombre: 'goku', pistas: ['Es un guerrero de una raza extraterrestre de guerreros de élite.', 'Tiene el pelo negro pero puede volverse rubio cuando se transforma.', 'Su técnica más famosa es el Kamehameha y ama comer.'] },
+    { nombre: 'luffy', pistas: ['Es un chico de sombrero de paja que quiere ser el Rey de los Piratas.', 'Comió una fruta del diablo que convirtió su cuerpo en hule.', 'Su tripulación se llama los Sombreros de Paja.'] },
+    { nombre: 'link', pistas: ['Es un héroe vestido de verde que porta un escudo y una espada legendaria.', 'Siempre salva a la misma princesa en su mundo de fantasía.', 'Aparece en "The Legend of Zelda" y lleva la Espada Maestra.'] },
+    { nombre: 'light yagami', pistas: ['Es un estudiante brillante que encuentra un cuaderno sobrenatural.', 'Con ese cuaderno puede matar a quien sea con solo escribir su nombre.', 'Se autodenomina Kira y su archirrival es un detective llamado L.'] },
+    { nombre: 'saitama', pistas: ['Es un héroe que hace ejercicio de hobby.', 'Puede derrotar a cualquier enemigo de un solo golpe.', 'Está calvo y usa una capa amarilla. Es protagonista de "One Punch Man".'] },
+    { nombre: 'mario', pistas: ['Es un fontanero italiano con bigote y overol azul.', 'Su misión más famosa es rescatar a la Princesa Peach.', 'Salta sobre hongos y su enemigo principal es Bowser.'] },
+    { nombre: 'batman', pistas: ['Es un millonario que de noche protege su ciudad disfrazado.', 'No tiene superpoderes pero es experto en artes marciales y tecnología.', 'Su ciudad se llama Gotham y su alter ego es Bruce Wayne.'] },
+    { nombre: 'hermione granger', pistas: ['Es una joven bruja conocida por ser muy inteligente y estudiosa.', 'Su mejor amigo es el niño mago más famoso del mundo.', 'Aparece en la saga de Harry Potter y lleva una varita mágica.'] },
+    { nombre: 'eren yeager', pistas: ['Es un joven que vive dentro de murallas que protegen a la humanidad.', 'Puede transformarse en un gigante de 15 metros.', 'Es el protagonista de "Attack on Titan" y busca llegar al mar.'] },
+    { nombre: 'kratos', pistas: ['Es un guerrero implacable de cabeza rapada cubierto de cenizas blancas.', 'Antes era el Dios de la Guerra en la mitología griega.', 'En su aventura más reciente viaja con su hijo Atreus por la mitología nórdica.'] },
+    { nombre: 'pikachu', pistas: ['Es una criatura pequeña, amarilla con orejas negras y mejillas rojas.', 'Puede lanzar descargas eléctricas poderosas.', 'Es la mascota oficial de Pokémon y el compañero más famoso de Ash.'] },
+    { nombre: 'gojo satoru', pistas: ['Es un maestro de jujutsu con cabello blanco y ojos celestes que esconde con una venda.', 'Su técnica es considerada la más poderosa en su universo.', 'Aparece en "Jujutsu Kaisen" y suele decir que es el más fuerte.'] },
+    { nombre: 'levi ackerman', pistas: ['Es el soldado más fuerte de la humanidad dentro de sus murallas.', 'Es famoso por su técnica de espadas y su expresión seria.', 'Pertenece al Cuerpo de Exploración en "Attack on Titan".'] },
+    { nombre: 'cloud strife', pistas: ['Es un mercenario de cabello rubio puntiagudo con una espada enorme.', 'Fue miembro de una organización de élite llamada SOLDIER.', 'Es el protagonista de Final Fantasy VII.'] },
+];
+
+// ══════════════════════════════════════════
 //  TRIVIA
 // ══════════════════════════════════════════
 async function cmdTrivia(sock, jid, senderJid) {
@@ -323,6 +415,99 @@ async function cmdWordchain(sock, jid, senderJid) {
 }
 
 // ══════════════════════════════════════════
+//  AHORCADO
+// ══════════════════════════════════════════
+async function cmdAhorcado(sock, jid, senderJid) {
+    if (partidas.has(jid)) {
+        await sock.sendMessage(jid, { text: '⚠️ Ya hay un minijuego activo. Usa *#stopgame* para terminarlo.' });
+        return;
+    }
+    const palabra = PALABRAS_AHORCADO[Math.floor(Math.random() * PALABRAS_AHORCADO.length)];
+    const premio  = Math.floor(Math.random() * 250) + 150;
+
+    const timeout = setTimeout(async () => {
+        if (partidas.get(jid)?.tipo === 'ahorcado') {
+            partidas.delete(jid);
+            await sock.sendMessage(jid, { text: `⏰ *¡Tiempo agotado!*\nLa palabra era: *${palabra.toUpperCase()}*` }).catch(() => {});
+        }
+    }, 120000);
+
+    partidas.set(jid, { tipo: 'ahorcado', palabra, adivinadas: new Set(), erroneas: new Set(), premio, timeout });
+
+    const display = mostrarPalabra(palabra, new Set());
+    await sock.sendMessage(jid, {
+        text: `🪓 *¡AHORCADO!*\n\n${dibujarAhorcado(0)}\n\n📝 Palabra: *${display}*\n🔤 Letras: ${palabra.length}\n\n💰 Premio: *${premio} ⓃNexCoins*\n⏳ Tiempo: *2 minutos*\n\n_Escribe una letra para adivinar. También puedes escribir la palabra completa._`
+    });
+}
+
+// ══════════════════════════════════════════
+//  SCRAMBLE
+// ══════════════════════════════════════════
+async function cmdScramble(sock, jid, senderJid) {
+    if (partidas.has(jid)) {
+        await sock.sendMessage(jid, { text: '⚠️ Ya hay un minijuego activo. Usa *#stopgame* para terminarlo.' });
+        return;
+    }
+    const entrada  = PALABRAS_SCRAMBLE[Math.floor(Math.random() * PALABRAS_SCRAMBLE.length)];
+    const revuelta = scrambleWord(entrada.p);
+    const premio   = Math.floor(Math.random() * 150) + 80;
+
+    const timeout = setTimeout(async () => {
+        if (partidas.get(jid)?.tipo === 'scramble') {
+            partidas.delete(jid);
+            await sock.sendMessage(jid, { text: `⏰ *¡Tiempo!*\nLa palabra era: *${entrada.p.toUpperCase()}* ${entrada.cat}` }).catch(() => {});
+        }
+    }, 30000);
+
+    partidas.set(jid, { tipo: 'scramble', palabra: entrada.p, emoji: entrada.cat, revuelta, premio, timeout });
+
+    await sock.sendMessage(jid, {
+        text: `🔀 *¡DESCIFRA LA PALABRA!*\n\n🔤 Letras revueltas: *${revuelta}*\n\n💰 Premio: *${premio} ⓃNexCoins*\n⏳ Tienes *30 segundos*\n\n_Escribe la palabra correcta para ganar._`
+    });
+}
+
+// ══════════════════════════════════════════
+//  ¿QUIÉN SOY? (adivina el personaje)
+// ══════════════════════════════════════════
+async function cmdQuien(sock, jid, senderJid) {
+    if (partidas.has(jid)) {
+        await sock.sendMessage(jid, { text: '⚠️ Ya hay un minijuego activo. Usa *#stopgame* para terminarlo.' });
+        return;
+    }
+    const p      = PERSONAJES_QUIEN[Math.floor(Math.random() * PERSONAJES_QUIEN.length)];
+    const premio = [300, 200, 100]; // por pista 1, 2, 3
+
+    await sock.sendMessage(jid, {
+        text: `🕵️ *¿QUIÉN SOY?*\n\n🟡 *Pista 1:* _${p.pistas[0]}_\n\n💰 Acertar ahora: *${premio[0]} ⓃNexCoins*\n⏳ Segunda pista en *15 segundos*...\n\n_Escribe el nombre del personaje._`
+    });
+
+    const t2 = setTimeout(async () => {
+        if (partidas.get(jid)?.tipo !== 'quien') return;
+        partidas.get(jid).pista = 1;
+        await sock.sendMessage(jid, {
+            text: `🟠 *Pista 2:* _${p.pistas[1]}_\n\n💰 Acertar ahora: *${premio[1]} ⓃNexCoins*\n⏳ Última pista en *15 segundos*...`
+        }).catch(() => {});
+    }, 15000);
+
+    const t3 = setTimeout(async () => {
+        if (partidas.get(jid)?.tipo !== 'quien') return;
+        partidas.get(jid).pista = 2;
+        await sock.sendMessage(jid, {
+            text: `🔴 *Pista 3 (última):* _${p.pistas[2]}_\n\n💰 Acertar ahora: *${premio[2]} ⓃNexCoins*\n⏳ Se acaba en *15 segundos*...`
+        }).catch(() => {});
+    }, 30000);
+
+    const timeout = setTimeout(async () => {
+        if (partidas.get(jid)?.tipo === 'quien') {
+            partidas.delete(jid);
+            await sock.sendMessage(jid, { text: `⏰ *¡Nadie lo adivinó!*\nEl personaje era: *${p.nombre.toUpperCase()}*` }).catch(() => {});
+        }
+    }, 45000);
+
+    partidas.set(jid, { tipo: 'quien', nombre: p.nombre, pista: 0, premio, t2, t3, timeout });
+}
+
+// ══════════════════════════════════════════
 //  PROCESAR RESPUESTAS (llamar desde handler)
 // ══════════════════════════════════════════
 async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
@@ -330,6 +515,118 @@ async function procesarRespuesta(sock, jid, senderJid, texto, pushName) {
     if (!partida) return false;
 
     const respuestaLimpia = texto.trim().toLowerCase();
+
+    // AHORCADO
+    if (partida.tipo === 'ahorcado') {
+        const letra = respuestaLimpia.replace(/\s/g, '');
+        const norm  = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+        // Intento de palabra completa
+        if (letra.length > 1) {
+            if (norm(letra) === norm(partida.palabra)) {
+                clearTimeout(partida.timeout);
+                partidas.delete(jid);
+                const u = getUsuario(senderJid);
+                u.monedas = (u.monedas || 0) + partida.premio;
+                if (!u.contadores) u.contadores = {};
+                u.contadores.ganadosAhorcado = (u.contadores.ganadosAhorcado || 0) + 1;
+                guardarUsuario(senderJid, u);
+                await sock.sendMessage(jid, {
+                    text: `🎉 *¡@${senderJid.split('@')[0]} adivinó la palabra completa!*\n\n✅ Era: *${partida.palabra.toUpperCase()}*\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                    mentions: [senderJid]
+                });
+                return true;
+            }
+            return false;
+        }
+        if (!letra || !/^[a-záéíóúüñ]$/i.test(letra)) return false;
+        const l = norm(letra);
+        if (partida.adivinadas.has(l) || partida.erroneas.has(l)) {
+            await sock.sendMessage(jid, { text: `⚠️ La letra *${l.toUpperCase()}* ya fue usada.` });
+            return true;
+        }
+        const palabraNorm = norm(partida.palabra);
+        if (palabraNorm.includes(l)) {
+            partida.adivinadas.add(l);
+            // Marcar letras adivinadas considerando tildes
+            const display = partida.palabra.split('').map(c => partida.adivinadas.has(norm(c)) ? c.toUpperCase() : '_').join(' ');
+            const gano    = norm(partida.palabra).split('').every(c => partida.adivinadas.has(c));
+            if (gano) {
+                clearTimeout(partida.timeout);
+                partidas.delete(jid);
+                const u = getUsuario(senderJid);
+                u.monedas = (u.monedas || 0) + partida.premio;
+                if (!u.contadores) u.contadores = {};
+                u.contadores.ganadosAhorcado = (u.contadores.ganadosAhorcado || 0) + 1;
+                guardarUsuario(senderJid, u);
+                await sock.sendMessage(jid, {
+                    text: `🎉 *¡@${senderJid.split('@')[0]} completó la palabra!*\n\n✅ *${partida.palabra.toUpperCase()}*\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                    mentions: [senderJid]
+                });
+            } else {
+                await sock.sendMessage(jid, {
+                    text: `✅ *¡Letra correcta!*\n\n${dibujarAhorcado(partida.erroneas.size)}\n\n📝 *${display}*\n❌ Letras erróneas: ${[...partida.erroneas].map(x => x.toUpperCase()).join(' ') || '—'}`
+                });
+            }
+        } else {
+            partida.erroneas.add(l);
+            const display = partida.palabra.split('').map(c => partida.adivinadas.has(norm(c)) ? c.toUpperCase() : '_').join(' ');
+            if (partida.erroneas.size >= 6) {
+                clearTimeout(partida.timeout);
+                partidas.delete(jid);
+                await sock.sendMessage(jid, {
+                    text: `💀 *¡Se acabaron los intentos!*\n\n${dibujarAhorcado(6)}\n\nLa palabra era: *${partida.palabra.toUpperCase()}*`
+                });
+            } else {
+                await sock.sendMessage(jid, {
+                    text: `❌ *Letra incorrecta* (${partida.erroneas.size}/6)\n\n${dibujarAhorcado(partida.erroneas.size)}\n\n📝 *${display}*\n❌ Erróneas: ${[...partida.erroneas].map(x => x.toUpperCase()).join(' ')}`
+                });
+            }
+        }
+        return true;
+    }
+
+    // SCRAMBLE
+    if (partida.tipo === 'scramble') {
+        const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        if (norm(respuestaLimpia) === norm(partida.palabra)) {
+            clearTimeout(partida.timeout);
+            partidas.delete(jid);
+            const u = getUsuario(senderJid);
+            u.monedas = (u.monedas || 0) + partida.premio;
+            if (!u.contadores) u.contadores = {};
+            u.contadores.ganadosScramble = (u.contadores.ganadosScramble || 0) + 1;
+            guardarUsuario(senderJid, u);
+            await sock.sendMessage(jid, {
+                text: `🔀 *¡CORRECTO, @${senderJid.split('@')[0]}!*\n\n✅ La palabra era: *${partida.palabra.toUpperCase()}* ${partida.emoji}\n💰 Ganaste *${partida.premio} ⓃNexCoins*!`,
+                mentions: [senderJid]
+            });
+            return true;
+        }
+        return false;
+    }
+
+    // QUIEN SOY
+    if (partida.tipo === 'quien') {
+        const norm = s => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+        if (norm(respuestaLimpia).includes(norm(partida.nombre)) || norm(partida.nombre).includes(norm(respuestaLimpia))) {
+            const premioPista = partida.premio[Math.min(partida.pista, 2)];
+            clearTimeout(partida.timeout);
+            clearTimeout(partida.t2);
+            clearTimeout(partida.t3);
+            partidas.delete(jid);
+            const u = getUsuario(senderJid);
+            u.monedas = (u.monedas || 0) + premioPista;
+            if (!u.contadores) u.contadores = {};
+            u.contadores.ganadosQuien = (u.contadores.ganadosQuien || 0) + 1;
+            guardarUsuario(senderJid, u);
+            await sock.sendMessage(jid, {
+                text: `🕵️ *¡@${senderJid.split('@')[0]} lo adivinó!*\n\n✅ Era: *${partida.nombre.toUpperCase()}*\n💰 Ganaste *${premioPista} ⓃNexCoins*! (pista ${partida.pista + 1}/3)`,
+                mentions: [senderJid]
+            });
+            return true;
+        }
+        return false;
+    }
 
     // WORDCHAIN - cooldown por usuario
     if (partida.tipo === 'wordchain') {
@@ -471,4 +768,4 @@ async function cmdStopGame(sock, jid, senderJid) {
     await sock.sendMessage(jid, { text: '🛑 Minijuego terminado.' });
 }
 
-module.exports = { cmdTrivia, cmdMath, cmdGuess, cmdWordchain, cmdStopGame, cmdPpt, procesarRespuesta };
+module.exports = { cmdTrivia, cmdMath, cmdGuess, cmdWordchain, cmdStopGame, cmdPpt, cmdAhorcado, cmdScramble, cmdQuien, procesarRespuesta };
