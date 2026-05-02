@@ -1,6 +1,7 @@
 const { getGrupo, guardarGrupo, getUsuario, guardarUsuario, cargarUsuarios, guardarUsuarios } = require('./database');
 const { isOwner } = require('./owners');
 const { parsearDuracion, formatearDuracion, agregarTempban, eliminarTempban, getBanActivo } = require('./tempban');
+const { registrarAccion, getModlog, limpiarModlog, ICONOS } = require('./modlog');
 const axios = require('axios');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const fs = require('fs-extra');
@@ -66,6 +67,7 @@ async function cmdKick(sock, jid, groupMetadata, senderJid, mencionados) {
     const objetivo = mencionados[0];
     try {
         await sock.groupParticipantsUpdate(jid, [objetivo], 'remove');
+        registrarAccion(jid, senderJid, 'kick', objetivo);
         await sock.sendMessage(jid, {
             text: `🚫 @${objetivo.split('@')[0]} fue expulsado del grupo.`,
             mentions: [objetivo]
@@ -413,6 +415,7 @@ async function cmdWarn(sock, jid, groupMetadata, senderJid, mencionados, args) {
     g.warns[objetivo] = (g.warns[objetivo] || 0) + 1;
     guardarGrupo(jid, g);
     const limite = g.limiteAdvertencias || 3;
+    registrarAccion(jid, senderJid, 'warn', objetivo, razon);
     await sock.sendMessage(jid, {
         text: `⚠️ *Advertencia* para @${objetivo.split('@')[0]}\n📝 Razón: ${razon}\n🔢 Advertencias: *${g.warns[objetivo]}/${limite}*`,
         mentions: [objetivo]
@@ -420,6 +423,7 @@ async function cmdWarn(sock, jid, groupMetadata, senderJid, mencionados, args) {
     if (g.warns[objetivo] >= limite) {
         try {
             await sock.groupParticipantsUpdate(jid, [objetivo], 'remove');
+            registrarAccion(jid, 'BOT', 'kick', objetivo, `Límite de warns (${limite}) alcanzado`);
             await sock.sendMessage(jid, {
                 text: `🚫 @${objetivo.split('@')[0]} fue expulsado por alcanzar el límite de advertencias (${limite}).`,
                 mentions: [objetivo]
@@ -450,6 +454,7 @@ async function cmdDelwarn(sock, jid, groupMetadata, senderJid, mencionados) {
     }
     g.warns[objetivo] = Math.max(0, g.warns[objetivo] - 1);
     guardarGrupo(jid, g);
+    registrarAccion(jid, senderJid, 'delwarn', objetivo);
     await sock.sendMessage(jid, {
         text: `✅ Se eliminó una advertencia de @${objetivo.split('@')[0]}\n🔢 Advertencias: *${g.warns[objetivo]}/${g.limiteAdvertencias || 3}*`,
         mentions: [objetivo]
@@ -484,6 +489,7 @@ async function cmdResetwarns(sock, jid, groupMetadata, senderJid, mencionados) {
     if (!g.warns) g.warns = {};
     g.warns[objetivo] = 0;
     guardarGrupo(jid, g);
+    registrarAccion(jid, senderJid, 'resetwarns', objetivo);
     await sock.sendMessage(jid, {
         text: `✅ Advertencias de @${objetivo.split('@')[0]} reiniciadas a *0/${g.limiteAdvertencias || 3}* en este grupo.`,
         mentions: [objetivo]
@@ -526,6 +532,7 @@ async function cmdTempban(sock, jid, groupMetadata, senderJid, mencionados, args
         return;
     }
     agregarTempban(jid, objetivo, duracionMs);
+    registrarAccion(jid, senderJid, 'tempban', objetivo, formatearDuracion(duracionMs));
     const durTexto = formatearDuracion(duracionMs);
     const expiry   = new Date(Date.now() + duracionMs);
     const hora     = expiry.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
@@ -581,6 +588,7 @@ async function cmdUntempban(sock, jid, groupMetadata, senderJid, mencionados) {
         return;
     }
     eliminarTempban(jid, objetivo);
+    registrarAccion(jid, senderJid, 'untempban', objetivo);
     try {
         await sock.groupParticipantsUpdate(jid, [objetivo], 'add');
         await sock.sendMessage(jid, {
@@ -613,6 +621,7 @@ async function cmdMuteBot(sock, jid, groupMetadata, senderJid, mencionados) {
     }
     g.mutedUsers.push(objetivo);
     guardarGrupo(jid, g);
+    registrarAccion(jid, senderJid, 'mutebot', objetivo);
     await sock.sendMessage(jid, {
         text: `🔇 *@${objetivo.split('@')[0]}* ha sido silenciado.\nEl bot ignorará sus comandos y no le dará XP en este grupo.\nUsa *#unmutebot @usuario* para revertirlo.`,
         mentions: [objetivo]
@@ -636,6 +645,7 @@ async function cmdUnmuteBot(sock, jid, groupMetadata, senderJid, mencionados) {
     }
     g.mutedUsers = g.mutedUsers.filter(u => u !== objetivo);
     guardarGrupo(jid, g);
+    registrarAccion(jid, senderJid, 'unmutebot', objetivo);
     await sock.sendMessage(jid, {
         text: `🔊 *@${objetivo.split('@')[0]}* ya puede usar el bot de nuevo en este grupo.`,
         mentions: [objetivo]
@@ -659,6 +669,45 @@ async function cmdMutedList(sock, jid, groupMetadata, senderJid) {
     });
     texto += `\n_Usa *#unmutebot @usuario* para revertirlo._`;
     await sock.sendMessage(jid, { text: texto, mentions: lista });
+}
+
+async function cmdModlog(sock, jid, groupMetadata, senderJid, args) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    const limite = Math.min(parseInt(args[0]) || 15, 50);
+    const entradas = getModlog(jid, limite);
+    if (!entradas.length) {
+        await sock.sendMessage(jid, { text: '📋 No hay acciones de moderación registradas en este grupo todavía.' });
+        return;
+    }
+    const SEP = '─'.repeat(28);
+    let texto = `╔══════════════════════════╗\n║   📋  LOG DE MODERACIÓN  ║\n╚══════════════════════════╝\n\n`;
+    texto += `📌 Grupo: *${groupMetadata?.subject || jid}*\n🔢 Mostrando: *${entradas.length}* entradas\n${SEP}\n`;
+    const menciones = [];
+    entradas.forEach((e, i) => {
+        const fecha  = new Date(e.ts).toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit' });
+        const hora   = new Date(e.ts).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+        const admin  = e.adminJid === 'BOT' ? '🤖 BOT' : `@${e.adminJid.split('@')[0]}`;
+        const target = `@${e.objetivoJid.split('@')[0]}`;
+        const accion = ICONOS[e.accion] || e.accion;
+        const extra  = e.extra ? ` — _${e.extra}_` : '';
+        texto += `*${i + 1}.* ${accion}${extra}\n👤 ${target}  ·  🛡️ ${admin}\n🕐 ${fecha} ${hora}\n${SEP}\n`;
+        if (e.adminJid !== 'BOT') menciones.push(e.adminJid);
+        menciones.push(e.objetivoJid);
+    });
+    texto += `_Usa *#modlog [n]* para ver más. Máx 50._`;
+    await sock.sendMessage(jid, { text: texto, mentions: [...new Set(menciones)] });
+}
+
+async function cmdClearmodlog(sock, jid, groupMetadata, senderJid) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    limpiarModlog(jid);
+    await sock.sendMessage(jid, { text: '🗑️ Historial de moderación limpiado correctamente.' });
 }
 
 async function cmdWarnsList(sock, jid, groupMetadata, senderJid) {
@@ -904,6 +953,7 @@ module.exports = {
     cmdSetwelcome, cmdSetgoodbye, cmdWelcome, cmdGoodbye, cmdOnlyadmin,
     cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdWarnsList, cmdSetwarnlimit, cmdTopmensajes,
     cmdTempban, cmdTempbans, cmdUntempban,
+    cmdModlog, cmdClearmodlog,
     cmdMuteBot, cmdUnmuteBot, cmdMutedList,
     cmdAlerts, cmdToggleEconomy, cmdToggleGacha, cmdToggleNsfw,
     cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,

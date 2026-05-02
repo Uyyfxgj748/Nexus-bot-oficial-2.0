@@ -524,6 +524,10 @@ Control total del grupo: orden, reglas y poder absoluto.
   | Imagen / GIF / video (máx 60s) despedida
 \`#delgoodbyeimage\` \`#delgoodbyemedia\`
   | Quitar media de despedida
+\`#modlog\` _[n]_
+  | Historial de moderación del grupo (últimas 15 acciones, o #modlog 30)
+\`#clearmodlog\`
+  | Limpiar el historial de moderación del grupo
 \`#kick\` / \`#promote\` / \`#demote\` _[@u]_
   | Expulsar / Promover / Degradar
 \`#tempban\` _[@u] [tiempo]_
