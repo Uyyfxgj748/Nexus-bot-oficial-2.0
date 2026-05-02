@@ -44,14 +44,20 @@ function ytdlpHeadersArgs(referer = 'https://www.google.com/') {
     ];
 }
 
-const YT_COOKIES_PATH = path.join(__dirname, '..', 'cookies.txt');
+const YT_COOKIES_PATH      = path.join(__dirname, '..', 'cookies.txt');
+const TIKTOK_COOKIES_PATH  = path.join(__dirname, '..', 'cookies', 'tiktok.txt');
+const FB_COOKIES_PATH      = path.join(__dirname, '..', 'cookies', 'facebook.txt');
 
-function tieneCookiesReales() {
+function tieneCookiesValidas(cookiePath) {
     try {
-        if (!fs.existsSync(YT_COOKIES_PATH)) return false;
-        const contenido = fs.readFileSync(YT_COOKIES_PATH, 'utf8');
+        if (!fs.existsSync(cookiePath)) return false;
+        const contenido = fs.readFileSync(cookiePath, 'utf8');
         return contenido.split('\n').some(l => l.trim() && !l.startsWith('#'));
     } catch { return false; }
+}
+
+function tieneCookiesReales() {
+    return tieneCookiesValidas(YT_COOKIES_PATH);
 }
 
 function ytYoutubeArgs() {
@@ -186,7 +192,7 @@ async function enviarInfoCard(sock, jid, info, url, tipo = 'video') {
 }
 
 // ── CORE: descargar con yt-dlp ────────────────────────────────────────────
-async function ytdlpDescargarBuffer(url, { formato = null, merge = false } = {}) {
+async function ytdlpDescargarBuffer(url, { formato = null, merge = false, cookiesPath = null } = {}) {
     const id = `${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
     const tmpBase = path.join(os.tmpdir(), `ytdlp_${id}`);
     const outputTemplate = `${tmpBase}.%(ext)s`;
@@ -200,6 +206,10 @@ async function ytdlpDescargarBuffer(url, { formato = null, merge = false } = {})
         '--no-check-certificates',
         ...(isYT ? ytYoutubeArgs() : ytdlpHeadersArgs())
     ];
+
+    if (cookiesPath && fs.existsSync(cookiesPath)) {
+        args.push('--cookies', cookiesPath);
+    }
 
     if (formato) {
         args.push('-f', formato);
@@ -395,10 +405,18 @@ async function instagramSnapinsta(url) {
 }
 
 async function tiktokFallbackTikwm(url) {
-    const res = await axios.get(`https://www.tikwm.com/api/?url=${encodeURIComponent(url)}`, {
-        ...axiosOpts,
-        timeout: 25000
-    });
+    const res = await axios.post(
+        'https://www.tikwm.com/api/',
+        new URLSearchParams({ url, hd: '1' }).toString(),
+        {
+            headers: {
+                ...HUMAN_HEADERS,
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Referer': 'https://www.tikwm.com/'
+            },
+            timeout: 25000
+        }
+    );
     const data = res.data?.data;
     const videoUrl = data?.hdplay || data?.play || data?.wmplay;
     if (!videoUrl) throw new Error(res.data?.msg || 'TikWM no devolvió video.');
@@ -576,27 +594,36 @@ async function cmdTiktok(sock, jid, args) {
     try {
         let buffer, tamano, info = { titulo: 'Video de TikTok', duracion: 0, autor: null };
 
-        // Resolver URL corta a URL completa (vt.tiktok.com → tiktok.com/video/...)
-        const urlResuelta = await resolverUrlFinal(url);
-        const urlUsada = esTiktokUrl(urlResuelta) ? urlResuelta : url;
-
-        // 1. TikWM con URL resuelta
+        // 1. TikWM con URL ORIGINAL (procesan en sus propios servidores)
         try {
-            const tw = await tiktokFallbackTikwm(urlUsada);
+            const tw = await tiktokFallbackTikwm(url);
             buffer = tw.buffer; tamano = tw.tamano; info = tw.info;
         } catch (twErr) {
             logRequestError('tiktok tikwm', twErr);
 
-            // 2. Tikmate.app
+            // 2. Tikmate con URL ORIGINAL
             try {
                 const tm = await tiktokTikmate(url);
                 buffer = tm.buffer; tamano = tm.tamano; info = tm.info;
             } catch (tmErr) {
                 logRequestError('tiktok tikmate', tmErr);
 
-                // 3. yt-dlp con URL resuelta
-                const dl = await ytdlpDescargarBuffer(urlUsada);
-                buffer = dl.buffer; tamano = dl.tamano;
+                // 3. yt-dlp con cookies de TikTok (bypassea el bloqueo de IP)
+                if (tieneCookiesValidas(TIKTOK_COOKIES_PATH)) {
+                    const dl = await ytdlpDescargarBuffer(url, { cookiesPath: TIKTOK_COOKIES_PATH });
+                    buffer = dl.buffer; tamano = dl.tamano;
+                } else {
+                    await sock.sendMessage(jid, {
+                        text: `❌ *TikTok bloquea descargas desde la IP del servidor.*\n\n` +
+                              `📋 *Solución — configura tus cookies de TikTok:*\n` +
+                              `1️⃣ Instala la extensión _"Get cookies.txt LOCALLY"_ en Chrome/Firefox\n` +
+                              `2️⃣ Visita *tiktok.com* con tu cuenta\n` +
+                              `3️⃣ Haz clic en la extensión y exporta las cookies\n` +
+                              `4️⃣ Guarda el archivo como *cookies/tiktok.txt* en la carpeta del bot\n\n` +
+                              `_Solo hay que hacerlo una vez. Después el comando funcionará normalmente._`
+                    });
+                    return;
+                }
             }
         }
 
@@ -625,11 +652,15 @@ async function cmdTiktokAudio(sock, jid, args) {
     await sock.sendMessage(jid, { text: '⏳ Extrayendo audio de TikTok...' });
     const tmpBase = path.join(os.tmpdir(), `ttaudio_${Date.now()}`);
     const tmpMp3 = `${tmpBase}.mp3`;
+    const hasCookies = tieneCookiesValidas(TIKTOK_COOKIES_PATH);
+    const cookiesArgs = hasCookies ? ['--cookies', TIKTOK_COOKIES_PATH] : [];
     try {
         await ytdlpEjecutar([
             url, '-x', '--audio-format', 'mp3', '--audio-quality', '5',
             '-o', `${tmpBase}.%(ext)s`, '--no-playlist', '--no-part',
-            ...ytdlpHeadersArgs()
+            '--no-check-certificates',
+            ...ytdlpHeadersArgs(),
+            ...cookiesArgs
         ], 90000);
         const buffer = await fs.readFile(tmpMp3);
         await sock.sendMessage(jid, { audio: buffer, mimetype: 'audio/mpeg', ptt: false });
@@ -637,7 +668,16 @@ async function cmdTiktokAudio(sock, jid, args) {
     } catch (err) {
         logRequestError('cmdTiktokAudio', err);
         await fs.remove(tmpMp3).catch(() => {});
-        await sock.sendMessage(jid, { text: `❌ Error al extraer audio: ${extraerErrorYtdlp(err)}` });
+        const bloqueado = (err.stderr || err.message || '').includes('blocked');
+        if (bloqueado && !hasCookies) {
+            await sock.sendMessage(jid, {
+                text: `❌ *TikTok bloquea el acceso desde la IP del servidor.*\n` +
+                      `Configura *cookies/tiktok.txt* para que funcione.\n` +
+                      `_(usa el comando #tiktok para ver las instrucciones)_`
+            });
+        } else {
+            await sock.sendMessage(jid, { text: `❌ Error al extraer audio: ${extraerErrorYtdlp(err)}` });
+        }
     }
 }
 
@@ -654,23 +694,47 @@ async function cmdFacebook(sock, jid, args) {
     try {
         let buffer, tamano;
 
-        // 1. fdown.net / getfvid.com (procesan en sus servidores)
+        // 1. fdown.net / getfvid.com (procesan en sus propios servidores)
         const mediaUrl = await facebookApiDescargar(url);
         if (mediaUrl) {
             buffer = await descargarBuffer(mediaUrl, { Referer: 'https://fdown.net/' });
             tamano = formatearBytes(buffer.length);
         } else {
-            // 2. yt-dlp como último recurso (solo funciona con URLs de videos directos)
-            const dl = await ytdlpDescargarBuffer(url, { formato: 'best[ext=mp4]/best' });
-            buffer = dl.buffer;
-            tamano = dl.tamano;
+            // 2. yt-dlp con cookies de Facebook (bypassea share/r/ y videos con login)
+            if (tieneCookiesValidas(FB_COOKIES_PATH)) {
+                const dl = await ytdlpDescargarBuffer(url, {
+                    formato: 'best[ext=mp4]/best',
+                    cookiesPath: FB_COOKIES_PATH
+                });
+                buffer = dl.buffer;
+                tamano = dl.tamano;
+            } else {
+                // 3. yt-dlp sin cookies (solo funciona con URLs de videos directos públicos)
+                try {
+                    const dl = await ytdlpDescargarBuffer(url, { formato: 'best[ext=mp4]/best' });
+                    buffer = dl.buffer;
+                    tamano = dl.tamano;
+                } catch {
+                    await sock.sendMessage(jid, {
+                        text: `❌ *No se pudo descargar este video de Facebook.*\n\n` +
+                              `Las URLs de tipo \`facebook.com/share/r/\` y videos con privacidad requieren cookies.\n\n` +
+                              `📋 *Solución:*\n` +
+                              `1️⃣ Instala _"Get cookies.txt LOCALLY"_ en Chrome/Firefox\n` +
+                              `2️⃣ Visita *facebook.com* con tu cuenta\n` +
+                              `3️⃣ Exporta las cookies con la extensión\n` +
+                              `4️⃣ Guarda el archivo como *cookies/facebook.txt* en la carpeta del bot\n\n` +
+                              `_Con las cookies configuradas, los videos de Facebook y Reels funcionarán normalmente._`
+                    });
+                    return;
+                }
+            }
         }
 
         const caption = construirCaption('Facebook', 'Video de Facebook', null, tamano);
         await sock.sendMessage(jid, { video: buffer, caption });
     } catch (err) {
         logRequestError('cmdFacebook', err);
-        await sock.sendMessage(jid, { text: `❌ No pude descargar este video de Facebook.\n_Asegúrate de que sea público. Las nuevas URLs de compartir (share/r/) no siempre son compatibles._` });
+        await sock.sendMessage(jid, { text: `❌ No pude descargar este video de Facebook.\n_Verifica que el link sea válido o configura cookies/facebook.txt_` });
     }
 }
 
