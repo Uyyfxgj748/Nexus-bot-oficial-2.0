@@ -234,9 +234,9 @@ async function cmdCrime(sock, jid, senderJid, args) {
         u.monedas += ganancia;
         trackear(u, 'crimenesOK');
         guardarUsuario(senderJid, u);
-        await sock.sendMessage(jid, {
-            text: `${emoji} ¡Éxito! *${crimen}*${eventoMsg}\n✅ Ganaste *${ganancia} ⓃNexCoins*!\n💰 Total: *${u.monedas} ⓃNexCoins*`
-        });
+        const textoCrimeWin = `${emoji} ¡Éxito! *${crimen}*${eventoMsg}\n✅ Ganaste *${ganancia} ⓃNexCoins*!\n💰 Total: *${u.monedas} ⓃNexCoins*`;
+        const envCrimeW = await enviarMediaLocal(sock, jid, 'media/crime/win', textoCrimeWin);
+        if (!envCrimeW) await sock.sendMessage(jid, { text: textoCrimeWin });
     } else {
         const multa = Math.floor(Math.random() * cfg.multaMax) + 50;
         const motivos = ['te atrapó la policía', 'un testigo te delató', 'fallaste en el intento', 'las cámaras te grabaron'];
@@ -251,9 +251,9 @@ async function cmdCrime(sock, jid, senderJid, args) {
         }
 
         guardarUsuario(senderJid, u);
-        await sock.sendMessage(jid, {
-            text: `🚨 *¡Te atraparon!* ${motivo}${eventoMsg}\n❌ Perdiste *${multa} ⓃNexCoins*\n💰 Total: *${u.monedas} ⓃNexCoins*${carcelMsg}`
-        });
+        const textoCrimeLose = `🚨 *¡Te atraparon!* ${motivo}${eventoMsg}\n❌ Perdiste *${multa} ⓃNexCoins*\n💰 Total: *${u.monedas} ⓃNexCoins*${carcelMsg}`;
+        const envCrimeL = await enviarMediaLocal(sock, jid, 'media/crime/lose', textoCrimeLose);
+        if (!envCrimeL) await sock.sendMessage(jid, { text: textoCrimeLose });
     }
 }
 
