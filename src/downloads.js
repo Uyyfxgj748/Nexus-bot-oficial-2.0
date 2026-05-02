@@ -4,6 +4,7 @@ const path = require('path');
 const os = require('os');
 const { execFile } = require('child_process');
 const { promisify } = require('util');
+const followRedirects = require('follow-redirects');
 
 const execFileAsync = promisify(execFile);
 const YTDLP = path.join(__dirname, '..', 'yt-dlp');
@@ -274,31 +275,123 @@ async function descargarDirectoConYtdlp(url, plataforma) {
     };
 }
 
-// ── Cobalt Tools API — descargador universal para TikTok/IG/FB/X ──────────
-async function cobaltDescargar(url) {
+// ── Resolver URL final (sigue redirects, útil para URLs cortas) ───────────
+function resolverUrlFinal(url) {
+    return new Promise((resolve) => {
+        try {
+            const lib = url.startsWith('https') ? followRedirects.https : followRedirects.http;
+            const req = lib.get(url, {
+                headers: { ...HUMAN_HEADERS, Accept: 'text/html,*/*' },
+                timeout: { connect: 6000, socket: 6000, response: 6000 },
+                maxRedirects: 10
+            }, (res) => {
+                resolve(res.responseUrl || url);
+                res.resume();
+                res.destroy();
+            });
+            req.on('error', () => resolve(url));
+        } catch { resolve(url); }
+    });
+}
+
+// ── TikTok via tikmate.app ─────────────────────────────────────────────────
+async function tiktokTikmate(url) {
     const res = await axios.post(
-        'https://api.cobalt.tools/',
-        { url, videoQuality: '720' },
+        'https://api.tikmate.app/api/lookup',
+        new URLSearchParams({ url }).toString(),
         {
             headers: {
-                'Content-Type': 'application/json',
-                'Accept': 'application/json',
-                'User-Agent': UA
+                ...HUMAN_HEADERS,
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Referer': 'https://tikmate.app/',
+                'Origin': 'https://tikmate.app'
             },
-            timeout: 30000
+            timeout: 25000
         }
     );
-    const { status, url: mediaUrl, picker } = res.data;
-    if (status === 'redirect' || status === 'stream') {
-        if (!mediaUrl) throw new Error('Cobalt no devolvió URL.');
-        return mediaUrl;
-    }
-    if (status === 'picker' && Array.isArray(picker) && picker.length) {
-        const video = picker.find(p => p.type === 'video') || picker[0];
-        if (video?.url) return video.url;
-    }
-    const errCode = res.data?.error?.code || res.data?.text || 'error desconocido';
-    throw new Error(`Cobalt: ${errCode}`);
+    const { token, id, success } = res.data || {};
+    if (!success || !token || !id) throw new Error(`tikmate: ${res.data?.message || 'sin token'}`);
+    const videoUrl = `https://tikmate.app/download/${token}/${id}/0.mp4`;
+    const buffer = await descargarBuffer(videoUrl, { Referer: 'https://tikmate.app/' });
+    if (buffer.length < 5000) throw new Error('tikmate: buffer vacío');
+    return {
+        buffer,
+        tamano: formatearBytes(buffer.length),
+        info: {
+            titulo: res.data?.desc || 'Video de TikTok',
+            duracion: res.data?.duration || 0,
+            autor: res.data?.username || null
+        }
+    };
+}
+
+// ── Facebook via fdown.net / getfvid.com ──────────────────────────────────
+async function facebookApiDescargar(url) {
+    // 1. fdown.net
+    try {
+        const res = await axios.post(
+            'https://fdown.net/download.php',
+            new URLSearchParams({ URLz: url }).toString(),
+            {
+                headers: {
+                    ...HUMAN_HEADERS,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Referer': 'https://fdown.net/',
+                    'Origin': 'https://fdown.net'
+                },
+                timeout: 25000
+            }
+        );
+        const hdMatch = res.data?.match(/href="(https?:\/\/video[^"]+\.mp4[^"]*)"/i);
+        if (hdMatch) return hdMatch[1].replace(/&amp;/g, '&');
+        const sdMatch = res.data?.match(/href="(https?:\/\/[^"]+\.mp4[^"]*)"/i);
+        if (sdMatch) return sdMatch[1].replace(/&amp;/g, '&');
+    } catch (e) { logRequestError('facebook fdown', e); }
+
+    // 2. getfvid.com
+    try {
+        const res = await axios.post(
+            'https://www.getfvid.com/downloader',
+            new URLSearchParams({ url }).toString(),
+            {
+                headers: {
+                    ...HUMAN_HEADERS,
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                    'Referer': 'https://www.getfvid.com/',
+                    'Origin': 'https://www.getfvid.com'
+                },
+                timeout: 25000
+            }
+        );
+        const match = res.data?.match(/href="(https?:\/\/[^"]+\.mp4[^"]*)"/i);
+        if (match) return match[1].replace(/&amp;/g, '&');
+        const anyMp4 = res.data?.match(/(https?:\/\/[^\s"'<>]+\.mp4(?:\?[^\s"'<>]*)?)/i);
+        if (anyMp4) return anyMp4[1];
+    } catch (e) { logRequestError('facebook getfvid', e); }
+
+    return null;
+}
+
+// ── Instagram via snapinsta.app ────────────────────────────────────────────
+async function instagramSnapinsta(url) {
+    const res = await axios.post(
+        'https://api.snapinsta.app/v1/media',
+        new URLSearchParams({ url }).toString(),
+        {
+            headers: {
+                ...HUMAN_HEADERS,
+                'Content-Type': 'application/x-www-form-urlencoded',
+                'Referer': 'https://snapinsta.app/',
+                'Origin': 'https://snapinsta.app'
+            },
+            timeout: 25000
+        }
+    );
+    const data = res.data?.data;
+    if (!Array.isArray(data) || !data.length) throw new Error('snapinsta: sin datos');
+    const video = data.find(d => d.type === 'video') || data[0];
+    if (!video?.url) throw new Error('snapinsta: sin URL');
+    return video.url;
 }
 
 async function tiktokFallbackTikwm(url) {
@@ -483,34 +576,34 @@ async function cmdTiktok(sock, jid, args) {
     try {
         let buffer, tamano, info = { titulo: 'Video de TikTok', duracion: 0, autor: null };
 
-        // 1. Cobalt Tools (funciona desde cloud)
+        // Resolver URL corta a URL completa (vt.tiktok.com → tiktok.com/video/...)
+        const urlResuelta = await resolverUrlFinal(url);
+        const urlUsada = esTiktokUrl(urlResuelta) ? urlResuelta : url;
+
+        // 1. TikWM con URL resuelta
         try {
-            const mediaUrl = await cobaltDescargar(url);
-            buffer = await descargarBuffer(mediaUrl);
-            tamano = formatearBytes(buffer.length);
-        } catch (cobaltErr) {
-            logRequestError('tiktok cobalt', cobaltErr);
+            const tw = await tiktokFallbackTikwm(urlUsada);
+            buffer = tw.buffer; tamano = tw.tamano; info = tw.info;
+        } catch (twErr) {
+            logRequestError('tiktok tikwm', twErr);
 
-            // 2. TikWM
+            // 2. Tikmate.app
             try {
-                const tw = await tiktokFallbackTikwm(url);
-                buffer = tw.buffer;
-                tamano = tw.tamano;
-                info = tw.info;
-            } catch (twErr) {
-                logRequestError('tiktok tikwm', twErr);
+                const tm = await tiktokTikmate(url);
+                buffer = tm.buffer; tamano = tm.tamano; info = tm.info;
+            } catch (tmErr) {
+                logRequestError('tiktok tikmate', tmErr);
 
-                // 3. yt-dlp como último recurso
-                const dl = await ytdlpDescargarBuffer(url);
-                buffer = dl.buffer;
-                tamano = dl.tamano;
+                // 3. yt-dlp con URL resuelta
+                const dl = await ytdlpDescargarBuffer(urlUsada);
+                buffer = dl.buffer; tamano = dl.tamano;
             }
         }
 
         const caption = construirCaption('TikTok',
             info.titulo || 'Video de TikTok',
             formatearSegundos(info.duracion),
-            info.tamano || tamano,
+            tamano,
             { autor: info.autor }
         );
         await sock.sendMessage(jid, { video: buffer, caption });
@@ -559,33 +652,25 @@ async function cmdFacebook(sock, jid, args) {
     }
     await sock.sendMessage(jid, { text: '⏳ Descargando video de Facebook...' });
     try {
-        let buffer, tamano, caption;
+        let buffer, tamano;
 
-        // 1. Cobalt Tools
-        try {
-            const mediaUrl = await cobaltDescargar(url);
-            buffer = await descargarBuffer(mediaUrl);
+        // 1. fdown.net / getfvid.com (procesan en sus servidores)
+        const mediaUrl = await facebookApiDescargar(url);
+        if (mediaUrl) {
+            buffer = await descargarBuffer(mediaUrl, { Referer: 'https://fdown.net/' });
             tamano = formatearBytes(buffer.length);
-            caption = construirCaption('Facebook', 'Video de Facebook', null, tamano);
-        } catch (cobaltErr) {
-            logRequestError('facebook cobalt', cobaltErr);
-
-            // 2. yt-dlp directo
-            const info = await ytdlpInfo(url);
-            if (info.duracion > 1200) {
-                await sock.sendMessage(jid, { text: '❌ El video es muy largo. Máximo 20 minutos.' });
-                return;
-            }
-            const dl = await ytdlpDescargarBuffer(url, { formato: 'best[ext=mp4]/best', merge: false });
+        } else {
+            // 2. yt-dlp como último recurso (solo funciona con URLs de videos directos)
+            const dl = await ytdlpDescargarBuffer(url, { formato: 'best[ext=mp4]/best' });
             buffer = dl.buffer;
             tamano = dl.tamano;
-            caption = construirCaption('Facebook', info.titulo || 'Video de Facebook', formatearSegundos(info.duracion), info.tamano || tamano, { autor: info.autor });
         }
 
+        const caption = construirCaption('Facebook', 'Video de Facebook', null, tamano);
         await sock.sendMessage(jid, { video: buffer, caption });
     } catch (err) {
         logRequestError('cmdFacebook', err);
-        await sock.sendMessage(jid, { text: `❌ Error Facebook: ${extraerErrorYtdlp(err)}\n_Asegúrate de que el video sea público_` });
+        await sock.sendMessage(jid, { text: `❌ No pude descargar este video de Facebook.\n_Asegúrate de que sea público. Las nuevas URLs de compartir (share/r/) no siempre son compatibles._` });
     }
 }
 
@@ -667,10 +752,10 @@ async function cmdTwitter(sock, jid, args) {
         const caption = construirCaption('Twitter/X', isGif ? 'GIF de Twitter/X' : 'Video de Twitter/X', null, tamano);
 
         if (isGif) {
-            // Los GIFs de Twitter son MP4 — enviar con gifPlayback para que se vea bien
-            await sock.sendMessage(jid, { video: buffer, caption, gifPlayback: true });
+            // GIFs de Twitter: son MP4 internamente — gifPlayback los hace loopear sin sonido
+            await sock.sendMessage(jid, { video: buffer, caption, gifPlayback: true, mimetype: 'video/mp4' });
         } else {
-            await sock.sendMessage(jid, { video: buffer, caption });
+            await sock.sendMessage(jid, { video: buffer, caption, mimetype: 'video/mp4' });
         }
     } catch (err) {
         logRequestError('cmdTwitter', err);
@@ -740,37 +825,31 @@ async function cmdInstagram(sock, jid, args) {
     await sock.sendMessage(jid, { text: '⏳ Descargando de Instagram...' });
     try {
         let mediaUrl = null;
-        let esVideo = true;
 
-        // 1. Cobalt Tools (más fiable desde cloud)
+        // 1. snapinsta.app (API directa, funciona desde cloud)
         try {
-            mediaUrl = await cobaltDescargar(url);
-        } catch (cobaltErr) {
-            logRequestError('instagram cobalt', cobaltErr);
-        }
+            mediaUrl = await instagramSnapinsta(url);
+        } catch (e) { logRequestError('instagram snapinsta', e); }
 
         // 2. yt-dlp directo
         if (!mediaUrl) {
             try {
                 const direct = await ytdlpDirectMedia(url);
                 mediaUrl = direct.url;
-            } catch (ytdlpErr) {
-                logRequestError('instagram ytdlp direct', ytdlpErr);
-            }
+            } catch (e) { logRequestError('instagram ytdlp direct', e); }
         }
 
-        // 3. APIs alternativas
+        // 3. APIs alternativas (scrapers)
         if (!mediaUrl) mediaUrl = await instagramObtenerUrl(url);
 
         if (!mediaUrl) {
-            await sock.sendMessage(jid, { text: '❌ No pude acceder a este post de Instagram.\n\n_Instagram requiere que el contenido sea público y no requiera inicio de sesión._' });
+            await sock.sendMessage(jid, { text: '❌ No pude acceder a este post de Instagram.\n_El contenido debe ser público y no requerir inicio de sesión._' });
             return;
         }
 
         const buffer = await descargarBuffer(mediaUrl);
         const tamano = formatearBytes(buffer.length);
-        // Detectar por extensión o tamaño
-        esVideo = /\.mp4(\?|$)/i.test(mediaUrl) || buffer.length > 500 * 1024;
+        const esVideo = /\.mp4(\?|$)/i.test(mediaUrl) || buffer.length > 500 * 1024;
 
         if (esVideo) {
             await sock.sendMessage(jid, { video: buffer, caption: construirCaption('Instagram', 'Reel / Video de Instagram', null, tamano) });
