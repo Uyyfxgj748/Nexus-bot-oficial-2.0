@@ -389,8 +389,9 @@ async function cmdHd(sock, jid, msg) {
     }
 }
 
-// ── #gif — convertir video corto a GIF animado ────────────────────────────
-// Acepta video directo o citado. Máx 30s. Escala ≤480px, 12fps, paleta optimizada.
+// ── #gif — convertir video corto a GIF (MP4 con gifPlayback) ─────────────
+// WhatsApp no reproduce archivos .gif nativos — los GIFs son videos MP4 con
+// gifPlayback:true. Se recodifica el video a MP4 comprimido y se envía así.
 async function cmdVideoAGif(sock, jid, msg) {
     const contextInfo = msg.message?.extendedTextMessage?.contextInfo;
     const quoted = contextInfo?.quotedMessage;
@@ -409,7 +410,6 @@ async function cmdVideoAGif(sock, jid, msg) {
         return;
     }
 
-    // Validar duración
     const duracion = vidMsg.seconds || vidMsg.duration || 0;
     if (duracion > 30) {
         await sock.sendMessage(jid, {
@@ -418,62 +418,55 @@ async function cmdVideoAGif(sock, jid, msg) {
         return;
     }
 
-    await sock.sendMessage(jid, { text: '⚙️ _Convirtiendo video a GIF..._' });
+    await sock.sendMessage(jid, { text: '⚙️ _Procesando GIF..._' });
 
-    const tmpDir = os.tmpdir();
-    const inputPath  = path.join(tmpDir, `gif_in_${Date.now()}.mp4`);
-    const palettePath = path.join(tmpDir, `gif_pal_${Date.now()}.png`);
-    const outputPath = path.join(tmpDir, `gif_out_${Date.now()}.gif`);
+    const id = Date.now();
+    const tmpDir    = os.tmpdir();
+    const inputPath = path.join(tmpDir, `gif_in_${id}.mp4`);
+    const outPath   = path.join(tmpDir, `gif_out_${id}.mp4`);
 
     try {
-        // 1) Descargar buffer del video
+        // 1) Descargar el video
         const buffer = await descargarBuffer(vidMsg, 'video');
         if (!buffer || !buffer.length) throw new Error('buffer vacío');
         await fs.writeFile(inputPath, buffer);
 
-        // 2) Generar paleta de colores óptima (primer pase)
+        // 2) Recodificar a MP4 comprimido (max 480px ancho, sin audio)
         await new Promise((resolve, reject) => {
             ffmpeg(inputPath)
                 .outputOptions([
-                    '-vf', 'scale=480:-2:flags=lanczos,palettegen=max_colors=256:stats_mode=diff',
-                    '-frames:v', '1'
+                    '-vf', 'scale=480:-2',
+                    '-c:v', 'libx264',
+                    '-preset', 'fast',
+                    '-crf', '28',
+                    '-an',              // sin audio → comportamiento GIF
+                    '-movflags', '+faststart',
+                    '-pix_fmt', 'yuv420p'
                 ])
-                .output(palettePath)
+                .output(outPath)
                 .on('end', resolve)
                 .on('error', reject)
                 .run();
         });
 
-        // 3) Convertir a GIF usando la paleta (segundo pase)
-        await new Promise((resolve, reject) => {
-            ffmpeg(inputPath)
-                .input(palettePath)
-                .complexFilter([
-                    '[0:v]fps=12,scale=480:-2:flags=lanczos[x];[x][1:v]paletteuse=dither=bayer:bayer_scale=5'
-                ])
-                .outputOptions(['-loop', '0'])
-                .output(outputPath)
-                .on('end', resolve)
-                .on('error', reject)
-                .run();
-        });
+        const outBuffer = await fs.readFile(outPath);
+        const tamaño = (outBuffer.length / 1024).toFixed(1);
 
-        const gifBuffer = await fs.readFile(outputPath);
-        const tamaño = (gifBuffer.length / 1024).toFixed(1);
-
+        // 3) Enviar como video con gifPlayback:true — así WhatsApp lo trata como GIF
         await sock.sendMessage(jid, {
-            image: gifBuffer,
-            caption: `🎞️ *GIF creado* · ${duracion > 0 ? `${duracion}s` : ''} · ${tamaño} KB\n_Usa *#gif* respondiendo a cualquier video corto_`,
-            mimetype: 'image/gif'
+            video:       outBuffer,
+            gifPlayback: true,
+            caption:     `🎞️ *GIF* · ${duracion > 0 ? `${duracion}s` : ''} · ${tamaño} KB`,
+            mimetype:    'video/mp4'
         });
 
     } catch (err) {
         console.error('cmdVideoAGif error:', err.message);
         await sock.sendMessage(jid, {
-            text: `❌ No pude convertir el video a GIF.\n_Error: ${err.message}_`
+            text: `❌ No pude procesar el GIF.\n_Error: ${err.message}_`
         });
     } finally {
-        for (const f of [inputPath, palettePath, outputPath]) {
+        for (const f of [inputPath, outPath]) {
             try { await fs.remove(f); } catch {}
         }
     }
