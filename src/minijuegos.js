@@ -431,7 +431,8 @@ const PERSONAJES_QUIEN = [
 // ══════════════════════════════════════════
 function procesarRacha(u) {
     if (!u.contadores) u.contadores = {};
-    u.racha = (u.racha || 0) + 1;
+    u.racha    = (u.racha    || 0) + 1;
+    u.rachaMax = Math.max(u.rachaMax || 0, u.racha);
     let bonus = 0, msg = '';
     if      (u.racha === 3)                        { bonus = 75;  msg = `\n\n🔥 *¡Racha de 3 victorias!* +${bonus} bonus ⓃNexCoins`; }
     else if (u.racha === 5)                        { bonus = 150; msg = `\n\n🔥🔥 *¡Racha de 5 victorias!* +${bonus} bonus ⓃNexCoins`; }

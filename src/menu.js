@@ -89,6 +89,8 @@ Tu identidad, progreso, fama y vida social en el bot.
 
 \`#perfil\` \`#profile\` _<@usuario>_
   | Ver perfil completo
+\`#racha\` \`#streak\` _<@usuario>_
+  | Tu racha de victorias y estadísticas de juegos
 \`#level\` \`#lvl\`
   | Tu nivel actual y XP
 \`#leaderboard\` \`#top\` \`#lboard\`

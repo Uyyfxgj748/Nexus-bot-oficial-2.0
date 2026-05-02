@@ -92,7 +92,7 @@ const {
 const {
     cmdPerfil, cmdSetbirth, cmdDelbirth, cmdSetdesc, cmdSetgenre, cmdDelgenre,
     cmdSetfav, cmdMarry, cmdDivorce, cmdLevel, cmdLeaderboard,
-    cmdCumpleanos, cmdAllBirthdays, cmdGrupoInfo, cmdRango
+    cmdCumpleanos, cmdAllBirthdays, cmdGrupoInfo, cmdRango, cmdRacha
 } = require('./profile');
 
 const {
@@ -924,6 +924,8 @@ ${sep}
             // ── PERFIL ────────────────────────────────────────────────────
             case 'perfil': case 'profile':
                 await cmdPerfil(sockR, jid, senderJid, mencionados); break;
+            case 'racha': case 'streak': case 'misracha':
+                await cmdRacha(sockR, jid, senderJid, mencionados); break;
             case 'setbirth':
                 await cmdSetbirth(sockR, jid, senderJid, args); break;
             case 'delbirth':

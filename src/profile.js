@@ -384,8 +384,69 @@ async function cmdGrupoInfo(sock, jid, groupMetadata) {
     await sock.sendMessage(jid, { text: texto });
 }
 
+async function cmdRacha(sock, jid, senderJid, mencionados) {
+    const objetivo = mencionados?.length ? mencionados[0] : senderJid;
+    const u        = getUsuario(objetivo);
+    const nombre   = u.pushName || objetivo.split('@')[0];
+    const esProp   = objetivo === senderJid;
+
+    const racha    = u.racha    || 0;
+    const rachaMax = u.rachaMax || 0;
+    const c        = u.contadores || {};
+
+    const totalVictorias =
+        (c.ganadosTrivia   || 0) +
+        (c.ganadosMath     || 0) +
+        (c.ganadosPpt      || 0) +
+        (c.ganadosAhorcado || 0) +
+        (c.ganadosScramble || 0) +
+        (c.ganadosQuien    || 0);
+
+    // Barra de racha (cada bloque = 1 victoria, máx 10 visibles)
+    const bloques  = Math.min(racha, 10);
+    const barra    = '🔥'.repeat(bloques) + '⬜'.repeat(10 - bloques);
+
+    // Nivel de racha
+    const nivelRacha =
+        racha === 0  ? '😴 Sin racha activa' :
+        racha < 3    ? '🌱 Calentando motores' :
+        racha < 5    ? '🔥 En racha' :
+        racha < 10   ? '🔥🔥 ¡Imparable!' :
+        racha < 20   ? '🏆 ¡Legendario!' :
+                       '👑 ¡DIOS DE LOS JUEGOS!';
+
+    const SEP  = '─'.repeat(28);
+    let texto  = `╔══════════════════════════╗\n`;
+    texto     += `║   🔥  SISTEMA DE RACHAS  ║\n`;
+    texto     += `╚══════════════════════════╝\n\n`;
+    texto     += `👤 *${nombre}*\n${SEP}\n`;
+    texto     += `${barra}\n`;
+    texto     += `🔥 *Racha actual:* ${racha} ${racha === 1 ? 'victoria' : 'victorias'}\n`;
+    texto     += `🏅 *Racha máxima:* ${rachaMax} ${rachaMax === 1 ? 'victoria' : 'victorias'}\n`;
+    texto     += `✨ *Estado:* ${nivelRacha}\n`;
+    texto     += `${SEP}\n`;
+    texto     += `🎮 *Victorias por juego:*\n`;
+    texto     += `  🧠 Trivia:   *${c.ganadosTrivia   || 0}*\n`;
+    texto     += `  🧮 Mates:    *${c.ganadosMath     || 0}*\n`;
+    texto     += `  ✊ PPT:      *${c.ganadosPpt      || 0}*\n`;
+    texto     += `  🪓 Ahorcado: *${c.ganadosAhorcado || 0}*\n`;
+    texto     += `  🔀 Scramble: *${c.ganadosScramble || 0}*\n`;
+    texto     += `  🕵️ ¿Quién?:  *${c.ganadosQuien   || 0}*\n`;
+    texto     += `${SEP}\n`;
+    texto     += `🏆 *Total de victorias:* *${totalVictorias}*\n`;
+
+    if (racha >= 3 && esProp) {
+        texto += `\n_¡Sigue así! Una derrota reiniciará tu racha._`;
+    } else if (racha === 0 && esProp) {
+        texto += `\n_Juega y gana seguido para acumular tu racha._`;
+    }
+
+    await sock.sendMessage(jid, { text: texto, mentions: [objetivo] });
+}
+
 module.exports = {
     cmdPerfil, cmdSetbirth, cmdDelbirth, cmdSetdesc, cmdSetgenre, cmdDelgenre,
     cmdSetfav, cmdMarry, cmdDivorce, cmdLevel, cmdLeaderboard,
-    cmdCumpleanos, cmdAllBirthdays, cmdGrupoInfo, cmdRango, obtenerRango
+    cmdCumpleanos, cmdAllBirthdays, cmdGrupoInfo, cmdRango, obtenerRango,
+    cmdRacha
 };
