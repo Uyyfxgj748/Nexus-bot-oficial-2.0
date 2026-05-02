@@ -334,20 +334,29 @@ async function cmdLeave(sock, jid, groupMetadata, senderJid) {
         await sock.sendMessage(jid, { text: '❌ Este comando solo funciona en grupos.' });
         return;
     }
-    // Cualquier miembro del grupo puede pedirle al bot que se vaya
     const esMiembro = (groupMetadata.participants || []).some(p => p.id === senderJid);
     if (!esMiembro) {
         await sock.sendMessage(jid, { text: '⛔ Solo miembros del grupo pueden usar este comando.' });
         return;
     }
+    const botJid = sock.user?.id?.replace(/:.*@/, '@') || '';
+    const botEsAdmin = (groupMetadata.participants || []).some(
+        p => (p.id === botJid || p.id?.split(':')[0] + '@s.whatsapp.net' === botJid) && (p.admin === 'admin' || p.admin === 'superadmin')
+    );
+    if (!botEsAdmin) {
+        await sock.sendMessage(jid, {
+            text: '⚠️ Necesito ser administrador del grupo para poder sacarte.\n_Pídele a un admin que me promueva e intenta de nuevo._'
+        });
+        return;
+    }
     await sock.sendMessage(jid, {
-        text: `👋 Hasta luego! Saliendo del grupo a petición de @${senderJid.split('@')[0]}.`,
+        text: `👋 Hasta luego @${senderJid.split('@')[0]}! Fuiste sacado del grupo a tu petición.`,
         mentions: [senderJid]
     });
     try {
-        await sock.groupLeave(jid);
+        await sock.groupParticipantsUpdate(jid, [senderJid], 'remove');
     } catch (e) {
-        console.error('Error al salir del grupo:', e.message);
+        await sock.sendMessage(jid, { text: '❌ No pude sacarte del grupo. Verifica mis permisos de administrador.' });
     }
 }
 

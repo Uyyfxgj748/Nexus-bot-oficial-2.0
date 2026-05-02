@@ -478,6 +478,8 @@ Diagnóstico, info, búsqueda y comandos secundarios.
   | Detectar bots en el grupo
 \`#invite\`
   | Link de invitación del grupo
+\`#leave\` \`#salir\`
+  | Salir del grupo automáticamente (el bot te saca sin que tengas que irte tú)
 \`#testwelcome\` / \`#testgoodbye\`
   | Probar bienvenida o despedida
 \`#gp\` \`#groupinfo\` \`#infogrupo\`
@@ -568,8 +570,6 @@ Control absoluto del bot, sólo para owners.
   | Información y estado del bot
 \`#join\` _[link grupo]_
   | Unirse a un grupo por link
-\`#leave\` \`#salir\`
-  | Bot abandona el grupo
 \`#logout\`
   | Cerrar sesión del bot
 \`#reload\`
