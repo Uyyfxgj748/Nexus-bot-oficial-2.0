@@ -582,6 +582,8 @@ Control absoluto del bot, sólo para owners.
   | Personalizar el mensaje que ven los usuarios durante el mantenimiento
 \`#grupos\` / \`#misgrupos\`
   | Listar todos los grupos donde está el bot con nombre y cantidad de miembros
+\`#kickbot\` _[link grupo]_
+  | Sacar el bot de un grupo (desde el grupo o por link)
 \`#broadcast\` / \`#bc\` _[mensaje]_
   | Enviar un aviso a todos los grupos donde está el bot
 \`#setprefix\` _[carácter]_

@@ -86,7 +86,7 @@ const {
 
 const {
     cmdJoin, cmdLogout, cmdSetPrefix, cmdSetChannel, cmdSetLink,
-    cmdSetPfp, cmdSetUsername
+    cmdSetPfp, cmdSetUsername, cmdKickBot
 } = require('./sockets');
 
 const {
@@ -705,6 +705,8 @@ ${sep}
                 await cmdSetBotOwner(sockR, jid, senderJid, mencionados); break;
 
             // ── SOCKETS ───────────────────────────────────────────────────
+            case 'kickbot':
+                await cmdKickBot(sockR, jid, senderJid, args, groupMetadata); break;
             case 'join':
                 await cmdJoin(sockR, jid, senderJid, args); break;
             case 'logout':

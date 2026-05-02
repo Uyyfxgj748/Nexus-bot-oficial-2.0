@@ -140,7 +140,52 @@ async function cmdSetUsername(sock, jid, senderJid, args) {
     }
 }
 
+async function cmdKickBot(sock, jid, senderJid, args, groupMetadata) {
+    if (!isOwner(senderJid)) {
+        await sock.sendMessage(jid, { text: '⛔ Solo el owner puede usar este comando.' });
+        return;
+    }
+    let targetJid = null;
+    let targetNombre = null;
+
+    const link = args[0];
+    if (link && link.includes('chat.whatsapp.com')) {
+        const code = link.split('/').pop();
+        try {
+            const info = await sock.groupGetInviteInfo(code);
+            targetJid   = info.id;
+            targetNombre = info.subject;
+        } catch {
+            await sock.sendMessage(jid, { text: '❌ No pude obtener info del link. Verifica que sea válido.' });
+            return;
+        }
+    } else if (groupMetadata) {
+        targetJid    = jid;
+        targetNombre = groupMetadata.subject || jid;
+    } else {
+        await sock.sendMessage(jid, {
+            text: '❌ Uso:\n• Desde un grupo: *#kickbot*\n• Desde cualquier chat: *#kickbot [link del grupo]*'
+        });
+        return;
+    }
+
+    try {
+        await sock.sendMessage(targetJid, {
+            text: `👋 El bot ha sido retirado de este grupo por el owner.`
+        });
+    } catch { }
+
+    try {
+        await sock.groupLeave(targetJid);
+        await sock.sendMessage(jid, {
+            text: `✅ El bot salió del grupo *${targetNombre}* correctamente.`
+        });
+    } catch {
+        await sock.sendMessage(jid, { text: `❌ No pude salir del grupo *${targetNombre}*. Puede que ya no esté en él.` });
+    }
+}
+
 module.exports = {
     cmdJoin, cmdLogout, cmdSetPrefix, cmdSetChannel, cmdSetLink,
-    cmdSetPfp, cmdSetUsername, getBotConfig, saveBotConfig
+    cmdSetPfp, cmdSetUsername, getBotConfig, saveBotConfig, cmdKickBot
 };
