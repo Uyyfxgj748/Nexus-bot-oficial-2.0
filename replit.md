@@ -1,3 +1,17 @@
+## Cambios recientes (Mayo 2026 — paquete v5)
+
+### src/downloads.js — Fix YouTube 403
+- **Binario yt-dlp local**: ahora usa `./yt-dlp` (v2026.03.17) en vez del del sistema (v2025), con mejor soporte anti-bloqueo.
+- **`ytYoutubeArgs()`**: nueva función que añade `--extractor-args "youtube:player_client=android"` a todas las llamadas de YouTube (`#play`, `#ytv`, `#yt`, `#ytsearch`). El cliente `android` bypasea el error 403 que YouTube lanzaba con el cliente `web` por defecto.
+- **Soporte de cookies**: si existe `cookies.txt` en la raíz del proyecto, se pasa automáticamente con `--cookies cookies.txt` como capa extra de autenticación. El archivo incluye instrucciones para exportarlo desde el navegador con la extensión "Get cookies.txt LOCALLY".
+
+### cookies.txt (nuevo)
+- Archivo plantilla en la raíz del proyecto.
+- Si se rellena con cookies reales de YouTube (formato Netscape), el bot las usa automáticamente en todos los comandos de YouTube.
+- Instrucciones de exportación incluidas dentro del propio archivo.
+
+---
+
 ## Cambios recientes (Mayo 2026 — paquete v4)
 
 ### handler.js

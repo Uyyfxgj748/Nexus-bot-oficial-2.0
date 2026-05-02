@@ -43,12 +43,18 @@ function ytdlpHeadersArgs(referer = 'https://www.google.com/') {
     ];
 }
 
+const YT_COOKIES_PATH = path.join(__dirname, '..', 'cookies.txt');
+
 function ytYoutubeArgs() {
-    return [
+    const args = [
         '--extractor-args', 'youtube:player_client=android',
         '--add-header', `User-Agent:${UA}`,
         '--add-header', 'Accept-Language:en-US,en;q=0.9'
     ];
+    if (fs.existsSync(YT_COOKIES_PATH)) {
+        args.push('--cookies', YT_COOKIES_PATH);
+    }
+    return args;
 }
 
 function extraerErrorYtdlp(err) {

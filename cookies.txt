@@ -1,0 +1,31 @@
+# ══════════════════════════════════════════════════════════════════
+#  COOKIES DE YOUTUBE — Nexus-Bot
+# ══════════════════════════════════════════════════════════════════
+#
+#  ¿Para qué sirve este archivo?
+#  Permite que yt-dlp use tu sesión de YouTube para evitar el
+#  error 403 y acceder a videos restringidos o con edad.
+#
+#  ¿Cómo exportar tus cookies?
+#  1. Instala la extensión "Get cookies.txt LOCALLY" en Chrome/Firefox:
+#       Chrome  → https://chrome.google.com/webstore/detail/get-cookiestxt-locally/cclelndahbckbenkjhflpdbgdldlbecc
+#       Firefox → https://addons.mozilla.org/es/firefox/addon/get-cookies-txt-locally/
+#
+#  2. Abre YouTube (youtube.com) con tu cuenta iniciada.
+#
+#  3. Haz clic en el ícono de la extensión y selecciona
+#     "Export" o "Copy" → guarda como cookies.txt
+#
+#  4. Pega el contenido aquí (reemplaza TODO este archivo,
+#     incluyendo estos comentarios).
+#
+#  IMPORTANTE:
+#  - Usa una cuenta de YouTube que no sea tu cuenta principal.
+#  - No compartas este archivo con nadie.
+#  - Si YouTube cierra la sesión, vuelve a exportar las cookies.
+#
+#  Formato esperado (Netscape HTTP Cookie File):
+#  # Netscape HTTP Cookie File
+#  .youtube.com	TRUE	/	FALSE	...	VISITOR_INFO1_LIVE	xxxxx
+#
+# ══════════════════════════════════════════════════════════════════
