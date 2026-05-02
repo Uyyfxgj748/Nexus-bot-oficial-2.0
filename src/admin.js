@@ -489,6 +489,34 @@ async function cmdResetwarns(sock, jid, groupMetadata, senderJid, mencionados) {
     });
 }
 
+async function cmdWarnsList(sock, jid, groupMetadata, senderJid) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    const g = getGrupo(jid);
+    const warns = g.warns || {};
+    const limite = g.limiteAdvertencias || 3;
+    const activos = Object.entries(warns).filter(([, v]) => v > 0);
+    if (!activos.length) {
+        await sock.sendMessage(jid, { text: '✅ Ningún usuario tiene advertencias activas en este grupo.' });
+        return;
+    }
+    activos.sort((a, b) => b[1] - a[1]);
+    const SEP = '─'.repeat(28);
+    let texto = `╔════════════════════════════╗\n║  ⚠️  ADVERTENCIAS ACTIVAS  ║\n╚════════════════════════════╝\n\n`;
+    texto += `📋 Grupo: *${groupMetadata?.subject || jid}*\n🔢 Límite: *${limite}*\n\n${SEP}\n`;
+    const menciones = [];
+    activos.forEach(([ujid, total], i) => {
+        const num = ujid.split('@')[0];
+        const barras = '🟥'.repeat(total) + '⬜'.repeat(Math.max(0, limite - total));
+        texto += `*${i + 1}.* @${num}\n${barras} *${total}/${limite}*\n`;
+        menciones.push(ujid);
+    });
+    texto += `${SEP}\n_Total: *${activos.length}* usuario(s) con warns_`;
+    await sock.sendMessage(jid, { text: texto, mentions: menciones });
+}
+
 async function cmdSetwarnlimit(sock, jid, groupMetadata, senderJid, args) {
     if (!esAdminOOwner(groupMetadata, senderJid)) {
         await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
@@ -702,7 +730,7 @@ module.exports = {
     esAdmin, esBotAdmin, verificarAntilink,
     cmdKick, cmdPromote, cmdDemote, cmdAntilink, cmdClose,
     cmdSetwelcome, cmdSetgoodbye, cmdWelcome, cmdGoodbye, cmdOnlyadmin,
-    cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdSetwarnlimit, cmdTopmensajes,
+    cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdWarnsList, cmdSetwarnlimit, cmdTopmensajes,
     cmdAlerts, cmdToggleEconomy, cmdToggleGacha, cmdToggleNsfw,
     cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,
     cmdSetWelcomeImage, cmdDelWelcomeImage, cmdSetGoodbyeImage, cmdDelGoodbyeImage,

@@ -530,6 +530,8 @@ Control total del grupo: orden, reglas y poder absoluto.
   | Advertir / Quitar / Ver avisos (por grupo)
 \`#resetwarns\` _[@u]_
   | Resetear todas las advertencias de un usuario en este grupo
+\`#warnslist\`
+  | Ver todos los usuarios con advertencias activas en el grupo
 \`#setwarnlimit\` _[n]_
   | Límite de advertencias antes del kick automático
 \`#open\` / \`#close\`
