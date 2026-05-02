@@ -177,6 +177,8 @@ async function iniciarBot() {
                 botState.ultimoMensaje     = Date.now();
                 sockActivo = sock;
                 iniciarWatchdog();
+                const { iniciarCheckTempbans } = require('./src/tempban');
+                iniciarCheckTempbans(sock);
                 console.log('✅ Bot conectado.');
             }
 

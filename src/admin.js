@@ -1,5 +1,6 @@
 const { getGrupo, guardarGrupo, getUsuario, guardarUsuario, cargarUsuarios, guardarUsuarios } = require('./database');
 const { isOwner } = require('./owners');
+const { parsearDuracion, formatearDuracion, agregarTempban, eliminarTempban, getBanActivo } = require('./tempban');
 const axios = require('axios');
 const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
 const fs = require('fs-extra');
@@ -489,6 +490,82 @@ async function cmdResetwarns(sock, jid, groupMetadata, senderJid, mencionados) {
     });
 }
 
+async function cmdTempban(sock, jid, groupMetadata, senderJid, mencionados, args) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    if (!mencionados || mencionados.length === 0) {
+        await sock.sendMessage(jid, { text: '❌ Uso: *#tempban @usuario <tiempo>*\nEjemplos: _#tempban @u 1h_ / _#tempban @u 30m_ / _#tempban @u 2d_' });
+        return;
+    }
+    const objetivo = mencionados[0];
+    const tiempoStr = args.filter(a => !a.startsWith('@')).join('');
+    const duracionMs = parsearDuracion(tiempoStr);
+    if (!duracionMs) {
+        await sock.sendMessage(jid, { text: '❌ Duración inválida. Usa: *30m*, *1h*, *2d*, *1h30m*, etc.' });
+        return;
+    }
+    if (duracionMs > 30 * 24 * 60 * 60 * 1000) {
+        await sock.sendMessage(jid, { text: '❌ El tiempo máximo de tempban es *30 días*.' });
+        return;
+    }
+    const banActivo = getBanActivo(jid, objetivo);
+    if (banActivo) {
+        const restante = formatearDuracion(banActivo.expiry - Date.now());
+        await sock.sendMessage(jid, {
+            text: `ℹ️ @${objetivo.split('@')[0]} ya tiene un tempban activo.\n⏳ Tiempo restante: *${restante}*\nUsa *#untempban @usuario* para cancelarlo.`,
+            mentions: [objetivo]
+        });
+        return;
+    }
+    try {
+        await sock.groupParticipantsUpdate(jid, [objetivo], 'remove');
+    } catch {
+        await sock.sendMessage(jid, { text: '❌ No pude expulsar al usuario. Verifica mis permisos de administrador.' });
+        return;
+    }
+    agregarTempban(jid, objetivo, duracionMs);
+    const durTexto = formatearDuracion(duracionMs);
+    const expiry   = new Date(Date.now() + duracionMs);
+    const hora     = expiry.toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });
+    const fecha    = expiry.toLocaleDateString('es-MX', { day: '2-digit', month: '2-digit' });
+    await sock.sendMessage(jid, {
+        text: `🔨 *@${objetivo.split('@')[0]}* fue baneado temporalmente por *${durTexto}*.\n📅 Reingreso automático: *${fecha} a las ${hora}*\n\n_Usa *#untempban @usuario* para cancelarlo antes._`,
+        mentions: [objetivo]
+    });
+}
+
+async function cmdUntempban(sock, jid, groupMetadata, senderJid, mencionados) {
+    if (!esAdminOOwner(groupMetadata, senderJid)) {
+        await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
+        return;
+    }
+    if (!mencionados || mencionados.length === 0) {
+        await sock.sendMessage(jid, { text: '❌ Uso: *#untempban @usuario*' });
+        return;
+    }
+    const objetivo = mencionados[0];
+    const ban = getBanActivo(jid, objetivo);
+    if (!ban) {
+        await sock.sendMessage(jid, { text: `ℹ️ @${objetivo.split('@')[0]} no tiene un tempban activo.`, mentions: [objetivo] });
+        return;
+    }
+    eliminarTempban(jid, objetivo);
+    try {
+        await sock.groupParticipantsUpdate(jid, [objetivo], 'add');
+        await sock.sendMessage(jid, {
+            text: `✅ Tempban de *@${objetivo.split('@')[0]}* cancelado. Fue reincorporado al grupo.`,
+            mentions: [objetivo]
+        });
+    } catch {
+        await sock.sendMessage(jid, {
+            text: `✅ Tempban de *@${objetivo.split('@')[0]}* cancelado.\n_No pude reincorporarlo automáticamente — deberá ser añadido manualmente._`,
+            mentions: [objetivo]
+        });
+    }
+}
+
 async function cmdMuteBot(sock, jid, groupMetadata, senderJid, mencionados) {
     if (!esAdminOOwner(groupMetadata, senderJid)) {
         await sock.sendMessage(jid, { text: '❌ Solo los administradores pueden usar este comando.' });
@@ -797,6 +874,7 @@ module.exports = {
     cmdKick, cmdPromote, cmdDemote, cmdAntilink, cmdClose,
     cmdSetwelcome, cmdSetgoodbye, cmdWelcome, cmdGoodbye, cmdOnlyadmin,
     cmdOpen, cmdWarn, cmdDelwarn, cmdWarns, cmdResetwarns, cmdWarnsList, cmdSetwarnlimit, cmdTopmensajes,
+    cmdTempban, cmdUntempban,
     cmdMuteBot, cmdUnmuteBot, cmdMutedList,
     cmdAlerts, cmdToggleEconomy, cmdToggleGacha, cmdToggleNsfw,
     cmdGroupImage, cmdMsgCount, cmdTopInactive, cmdSetPrimary,

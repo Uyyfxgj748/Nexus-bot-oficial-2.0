@@ -526,6 +526,10 @@ Control total del grupo: orden, reglas y poder absoluto.
   | Quitar media de despedida
 \`#kick\` / \`#promote\` / \`#demote\` _[@u]_
   | Expulsar / Promover / Degradar
+\`#tempban\` _[@u] [tiempo]_
+  | Expulsar temporalmente (ej: #tempban @u 1h30m / 2d / 30m)
+\`#untempban\` _[@u]_
+  | Cancelar un tempban activo y reincorporar al usuario
 \`#mutebot\` / \`#unmutebot\` _[@u]_
   | Silenciar/Activar al usuario para el bot (ignora comandos y XP)
 \`#mutedlist\`
