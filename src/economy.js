@@ -1,5 +1,6 @@
 const { getUsuario, guardarUsuario, agregarMonedas, quitarMonedas, cargarUsuarios } = require('./database');
 const { getInventario } = require('./items');
+const { enviarMediaLocal } = require('./mediaUtils');
 const fs = require('fs-extra');
 const path = require('path');
 
@@ -173,9 +174,9 @@ async function cmdWork(sock, jid, senderJid) {
     u.ultimoTrabajo = ahora;
     trackear(u, 'trabajos');
     guardarUsuario(senderJid, u);
-    await sock.sendMessage(jid, {
-        text: `💼 Trabajaste como *${trabajo.trabajo}* y ganaste *${ganancia} ⓃNexCoins*!${boostMsg}\n💰 Total: *${u.monedas} ⓃNexCoins*`
-    });
+    const textoWork = `💼 Trabajaste como *${trabajo.trabajo}* y ganaste *${ganancia} ⓃNexCoins*!${boostMsg}\n💰 Total: *${u.monedas} ⓃNexCoins*`;
+    const enviado = await enviarMediaLocal(sock, jid, 'media/jobs/win', textoWork);
+    if (!enviado) await sock.sendMessage(jid, { text: textoWork });
 }
 
 async function cmdCrime(sock, jid, senderJid, args) {
@@ -291,12 +292,16 @@ async function cmdSlut(sock, jid, senderJid) {
         const accion = acciones[Math.floor(Math.random() * acciones.length)];
         u.monedas += ganancia;
         guardarUsuario(senderJid, u);
-        await sock.sendMessage(jid, { text: `💃 ¡${accion}!\n💰 Total: *${u.monedas} ⓃNexCoins*` });
+        const textoSlutWin = `💃 ¡${accion}!\n💰 Total: *${u.monedas} ⓃNexCoins*`;
+        const env1 = await enviarMediaLocal(sock, jid, 'media/jobs/win', textoSlutWin);
+        if (!env1) await sock.sendMessage(jid, { text: textoSlutWin });
     } else {
         const perdida = Math.floor(Math.random() * 100) + 20;
         u.monedas = Math.max(0, u.monedas - perdida);
         guardarUsuario(senderJid, u);
-        await sock.sendMessage(jid, { text: `😞 No hubo clientes hoy y perdiste *${perdida} ⓃNexCoins* en gastos\n💰 Total: *${u.monedas} ⓃNexCoins*` });
+        const textoSlutLose = `😞 No hubo clientes hoy y perdiste *${perdida} ⓃNexCoins* en gastos\n💰 Total: *${u.monedas} ⓃNexCoins*`;
+        const env2 = await enviarMediaLocal(sock, jid, 'media/jobs/lose', textoSlutLose);
+        if (!env2) await sock.sendMessage(jid, { text: textoSlutLose });
     }
 }
 
@@ -657,9 +662,9 @@ async function cmdMinar(sock, jid, senderJid) {
     u.ultimoMinar = ahora;
     trackear(u, 'minados');
     guardarUsuario(senderJid, u);
-    await sock.sendMessage(jid, {
-        text: `⛏️ *¡A picar la roca!*\n\nEncontraste *${mineral.nombre}*\n💰 +*${mineral.valor} ⓃNexCoins*\n\n💎 Saldo: *${u.monedas} ⓃNexCoins*`
-    });
+    const textoMinar = `⛏️ *¡A picar la roca!*\n\nEncontraste *${mineral.nombre}*\n💰 +*${mineral.valor} ⓃNexCoins*\n\n💎 Saldo: *${u.monedas} ⓃNexCoins*`;
+    const envMinar = await enviarMediaLocal(sock, jid, 'media/jobs/win', textoMinar);
+    if (!envMinar) await sock.sendMessage(jid, { text: textoMinar });
 }
 
 // ══════════════════════════════════════════
@@ -691,17 +696,17 @@ async function cmdAdventure(sock, jid, senderJid) {
         trackear(u, 'aventurasOK');
         u.ultimoAdventure = ahora;
         guardarUsuario(senderJid, u);
-        await sock.sendMessage(jid, {
-            text: `🗺️ *¡AVENTURA EXITOSA!*\n\n${ev.txt}\n💰 Ganaste *${ganancia} ⓃNexCoins*!\n\n💎 Saldo: *${u.monedas} ⓃNexCoins*`
-        });
+        const textoAdvWin = `🗺️ *¡AVENTURA EXITOSA!*\n\n${ev.txt}\n💰 Ganaste *${ganancia} ⓃNexCoins*!\n\n💎 Saldo: *${u.monedas} ⓃNexCoins*`;
+        const envAdvW = await enviarMediaLocal(sock, jid, 'media/jobs/win', textoAdvWin);
+        if (!envAdvW) await sock.sendMessage(jid, { text: textoAdvWin });
     } else {
         const perdida = Math.floor(Math.random() * 200) + 50;
         u.monedas = Math.max(0, u.monedas - perdida);
         u.ultimoAdventure = ahora;
         guardarUsuario(senderJid, u);
-        await sock.sendMessage(jid, {
-            text: `💥 *¡Aventura fallida!*\n\nTe emboscaron y perdiste *${perdida} ⓃNexCoins*.\n💰 Saldo: *${u.monedas} ⓃNexCoins*`
-        });
+        const textoAdvLose = `💥 *¡Aventura fallida!*\n\nTe emboscaron y perdiste *${perdida} ⓃNexCoins*.\n💰 Saldo: *${u.monedas} ⓃNexCoins*`;
+        const envAdvL = await enviarMediaLocal(sock, jid, 'media/jobs/lose', textoAdvLose);
+        if (!envAdvL) await sock.sendMessage(jid, { text: textoAdvLose });
     }
 }
 
@@ -735,9 +740,9 @@ async function cmdCazar(sock, jid, senderJid) {
     u.ultimoCazar = ahora;
     trackear(u, 'cazados');
     guardarUsuario(senderJid, u);
-    await sock.sendMessage(jid, {
-        text: `🏹 *¡Cacería!*\n\nCazaste un *${presa.nombre}*\n💰 +*${presa.valor} ⓃNexCoins*\n\n💎 Saldo: *${u.monedas} ⓃNexCoins*`
-    });
+    const textoCazar = `🏹 *¡Cacería!*\n\nCazaste un *${presa.nombre}*\n💰 +*${presa.valor} ⓃNexCoins*\n\n💎 Saldo: *${u.monedas} ⓃNexCoins*`;
+    const envCazar = await enviarMediaLocal(sock, jid, 'media/jobs/win', textoCazar);
+    if (!envCazar) await sock.sendMessage(jid, { text: textoCazar });
 }
 
 // ══════════════════════════════════════════
@@ -770,9 +775,9 @@ async function cmdFish(sock, jid, senderJid) {
     u.ultimoFish = ahora;
     trackear(u, 'pescados');
     guardarUsuario(senderJid, u);
-    await sock.sendMessage(jid, {
-        text: `🎣 *¡Pesca exitosa!*\n\nAtrapaste un *${pez.nombre}*\n💰 +*${pez.valor} ⓃNexCoins*\n\n💎 Saldo: *${u.monedas} ⓃNexCoins*`
-    });
+    const textoFish = `🎣 *¡Pesca exitosa!*\n\nAtrapaste un *${pez.nombre}*\n💰 +*${pez.valor} ⓃNexCoins*\n\n💎 Saldo: *${u.monedas} ⓃNexCoins*`;
+    const envFish = await enviarMediaLocal(sock, jid, 'media/jobs/win', textoFish);
+    if (!envFish) await sock.sendMessage(jid, { text: textoFish });
 }
 
 // ══════════════════════════════════════════
@@ -804,16 +809,16 @@ async function cmdMazmorra(sock, jid, senderJid) {
         u.monedas += ganancia;
         trackear(u, 'mazmorrasOK');
         guardarUsuario(senderJid, u);
-        await sock.sendMessage(jid, {
-            text: `⚔️ *¡MAZMORRA: ${piso.nombre}!*\n\nVenciste a *${piso.enemigo}*\n💰 Botín: *+${ganancia} ⓃNC*\n\n💎 Saldo: *${u.monedas} ⓃNC*`
-        });
+        const textoMazWin = `⚔️ *¡MAZMORRA: ${piso.nombre}!*\n\nVenciste a *${piso.enemigo}*\n💰 Botín: *+${ganancia} ⓃNC*\n\n💎 Saldo: *${u.monedas} ⓃNC*`;
+        const envMazW = await enviarMediaLocal(sock, jid, 'media/jobs/win', textoMazWin);
+        if (!envMazW) await sock.sendMessage(jid, { text: textoMazWin });
     } else {
         const perdida = Math.floor(Math.random() * 200) + 100;
         u.monedas = Math.max(0, u.monedas - perdida);
         guardarUsuario(senderJid, u);
-        await sock.sendMessage(jid, {
-            text: `💀 *¡Derrotado en ${piso.nombre}!*\n\n${piso.enemigo} te venció.\n❌ Perdiste *${perdida} ⓃNC*\n💰 Saldo: *${u.monedas} ⓃNC*`
-        });
+        const textoMazLose = `💀 *¡Derrotado en ${piso.nombre}!*\n\n${piso.enemigo} te venció.\n❌ Perdiste *${perdida} ⓃNC*\n💰 Saldo: *${u.monedas} ⓃNC*`;
+        const envMazL = await enviarMediaLocal(sock, jid, 'media/jobs/lose', textoMazLose);
+        if (!envMazL) await sock.sendMessage(jid, { text: textoMazLose });
     }
 }
 

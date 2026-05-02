@@ -1,4 +1,5 @@
 const { getUsuario, guardarUsuario, cargarUsuarios } = require('./database');
+const { enviarMediaLocal } = require('./mediaUtils');
 
 const axios = require('axios');
 
@@ -187,11 +188,15 @@ async function cmdMarry(sock, jid, senderJid, mencionados) {
     guardarUsuario(objetivo, uObjetivo);
 
     const caption = `💍 ¡@${senderJid.split('@')[0]} y @${objetivo.split('@')[0]} ahora están casados! 🎊\n\n_¡Que sean muy felices!_ 💑`;
-    const gifUrl = MARRY_GIFS[Math.floor(Math.random() * MARRY_GIFS.length)];
-    try {
-        await sock.sendMessage(jid, { video: { url: gifUrl }, caption, gifPlayback: true, mentions: [senderJid, objetivo] });
-    } catch {
-        await sock.sendMessage(jid, { text: caption, mentions: [senderJid, objetivo] });
+    const mentions = [senderJid, objetivo];
+    const enviado = await enviarMediaLocal(sock, jid, 'media/marry', caption, mentions);
+    if (!enviado) {
+        const gifUrl = MARRY_GIFS[Math.floor(Math.random() * MARRY_GIFS.length)];
+        try {
+            await sock.sendMessage(jid, { video: { url: gifUrl }, caption, gifPlayback: true, mentions });
+        } catch {
+            await sock.sendMessage(jid, { text: caption, mentions });
+        }
     }
 }
 
@@ -209,11 +214,15 @@ async function cmdDivorce(sock, jid, senderJid) {
     guardarUsuario(exPareja, uEx);
 
     const caption = `💔 @${senderJid.split('@')[0]} se divorció de @${exPareja.split('@')[0]}`;
-    const gifUrl = DIVORCE_GIFS[Math.floor(Math.random() * DIVORCE_GIFS.length)];
-    try {
-        await sock.sendMessage(jid, { video: { url: gifUrl }, caption, gifPlayback: true, mentions: [senderJid, exPareja] });
-    } catch {
-        await sock.sendMessage(jid, { text: caption, mentions: [senderJid, exPareja] });
+    const mentions = [senderJid, exPareja];
+    const enviado = await enviarMediaLocal(sock, jid, 'media/divorce', caption, mentions);
+    if (!enviado) {
+        const gifUrl = DIVORCE_GIFS[Math.floor(Math.random() * DIVORCE_GIFS.length)];
+        try {
+            await sock.sendMessage(jid, { video: { url: gifUrl }, caption, gifPlayback: true, mentions });
+        } catch {
+            await sock.sendMessage(jid, { text: caption, mentions });
+        }
     }
 }
 

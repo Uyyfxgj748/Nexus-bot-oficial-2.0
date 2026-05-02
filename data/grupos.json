@@ -36,7 +36,8 @@
     "goodbyeMedia": {
       "tipo": "image",
       "path": "/home/runner/workspace/data/images/goodbye_120363426185401970_g_us.jpg"
-    }
+    },
+    "botActivo": true
   },
   "120363403232405912@g.us": {
     "bienvenida": false,
@@ -183,7 +184,7 @@
     "mensajeDespedida": "Hasta luego @usuario 👋",
     "soloAdmin": false,
     "limiteAdvertencias": 3,
-    "botActivo": true
+    "botActivo": false
   },
   "120363371190110094@g.us": {
     "bienvenida": false,
@@ -209,7 +210,7 @@
     "mensajeDespedida": "Hasta luego @usuario 👋",
     "soloAdmin": false,
     "limiteAdvertencias": 3,
-    "botActivo": false
+    "botActivo": true
   },
   "120363407925184542@g.us": {
     "bienvenida": false,
@@ -235,7 +236,7 @@
     "mensajeDespedida": "Hasta luego @usuario 👋",
     "soloAdmin": false,
     "limiteAdvertencias": 3,
-    "botActivo": true
+    "botActivo": false
   },
   "120363426944327369@g.us": {
     "bienvenida": false,
